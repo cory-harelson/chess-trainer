@@ -36,22 +36,23 @@ Fetch it directly:
 
 ---
 
-## CURRENT STATE — 2026-09-21 (rev 16)
+## CURRENT STATE — 2026-11-30 (rev 17)
 
 - Live: https://cory-harelson.github.io/chess-trainer/
-- HEAD: `<this commit>` · `index.html` = 942,402 bytes (sha256 0bf6ff4e…)
-- Validation: 2,110 non-partial lines replayed strictly through the embedded chess.js —
-  0 illegal moves, 0 non-canonical SANs; 2,142 chapterId refs, all resolving; 32 partials;
-  0 prefix/exact duplicates within the custom course's non-Quickstarter chapters AND
-  within the Quickstarter itself; every Quickstarter line = its parent's full move list
-  (31/31, `source: "Quickstarter — same line as '<parent>'"`, link identical to parent's).
+- HEAD: `<this commit>` · `index.html` = 1,525,229 bytes (sha256 4268bee5…)
+- Validation: 3,708 non-partial lines replayed strictly through the embedded chess.js —
+  0 illegal moves, 0 non-canonical SANs; 3,740 chapterId refs, all resolving; 32 partials;
+  0 duplicate variation ids across courses. Custom-course invariants unchanged from rev 16
+  (0 prefix/exact duplicates within the non-Quickstarter chapters AND within the
+  Quickstarter itself; every Quickstarter line = its parent's full move list, 31/31,
+  `source: "Quickstarter — same line as '<parent>'"`, link identical to parent's).
 - Custom course: 221 variations / 11 chapters (Unique Coverage 29), all chapters carry
   `group:"Black Lion"`. The Black Lion course is 332 (its 5 legacy added lines removed).
 - **Stockfish in the container: `apt-get install -y stockfish` → `/usr/games/stockfish`
   (SF16); python-chess installs with `pip install chess --break-system-packages
   --only-binary :all:`** (the sdist build fails — the wheel works).
 
-**Courses (6) — ALL use explicit chapter structure:**
+**Courses (7) — ALL use explicit chapter structure:**
 
 | Course | Variations | Chapters |
 |---|---|---|
@@ -60,7 +61,8 @@ Fetch it directly:
 | Black is Back: Old Benoni | 101 | explicit (12) |
 | The Madman's Philidor Defense (James Canty III) | 158 | explicit (10) |
 | Lifetime Repertoires: Stonewall Dutch (Simon Williams) | 520 | explicit (27) |
-| Cory's Custom Study Lines (all `added:true`, site:"custom") | 222 | explicit (11) |
+| Cory's Custom Study Lines (all `added:true`, site:"custom") | 221 | explicit (11) |
+| Lifetime Repertoires: Philidor Defense (GM Pepe Cuenca) | 1,598 | explicit (32) |
 
 **Features present in `index.html`:**
 
@@ -91,6 +93,41 @@ Fetch it directly:
   line from the matches panel or All Sections (jumpStack snapshots, explorer tab only)
 
 ## CHANGE LOG (newest first)
+
+### 2026-11-30 (rev 17) — NEW COURSE: Lifetime Repertoires: Philidor Defense (GM Pepe Cuenca, 1,598 lines)
+
+Cory bought the course on chess.com (`/courses/train/lifetime-repertoires-philidor-defense-67961`,
+course uuid `3acdc24e-e4c8-4721-8b63-da65dbb72dca`) and asked for it as a new section with
+the author's chapters. Appended as the 7th course (index 6, AFTER the custom course, so
+live-session snapshots — which store course *indexes* — stay valid). Purely additive splice:
+the old `COURSES_DB` text up to its closing `]};` is byte-identical; nothing else in the
+file changed. Courses 1-6 untouched.
+
+- 1,599 `lessonsHeaders` / 33 chapters from `GetCourseLearningSession`; every line from
+  `GetCourseTrainingForLearning`. 1,409 LESSON + 94 ALTERNATIVE (trainable) + 96
+  INFORMATIONAL (`info:true`). All start from the initial position (0 partials).
+- Dropped 1: "Introduction to the Philidor Defense" (video-only, its single ply is a null
+  move `--`), so the Introduction chapter is gone → **32 chapters**, in chess.com order,
+  contiguous. "Block 1: Open Philidor" / "Block 2: Closed Philidor" are author-made
+  one-line divider chapters (Block 2's line is info, so it hides with info lines off, as
+  does Model Games — 16 info games).
+- Every ply's FEN compared to chess.com's own per-ply FEN — 0 mismatches. 54 SANs
+  canonicalized: 31× `Nbd7`→`Nd7`, 9× `Nce2`→`Ne2`, 6× `Nge2`→`Ne2` (over-disambiguated),
+  8× missing mate suffix (`Rxf1`→`Rxf1#` etc.).
+
+**Extraction gotcha UPDATE (2026-11-30):** cookie-only auth on the courses RPC now returns
+401 "JWT Token not found". What works: patch `window.fetch` in the chess.com tab, click any
+lesson (the SPA keeps the patch), and reuse the captured request headers (they include
+`authorization`) for all RPC calls in-page. Course uuid comes from
+`CoursesDashboardService/GetCourseList` (`{}` body). **Cloudflare 429s at 6-way
+concurrency** — serialize with ~700 ms spacing (~1.2 req/s; 1,599 lines ≈ 22 min, 0
+errors). Export: in-page Blob download of the raw JSON (4.4 MB), with Cory's OK.
+
+Validation: 3,708 non-partial strict replay clean (0 illegal, 0 non-canonical); 3,740
+chapterId refs resolve; 0 duplicate ids; `node --check` on the app script OK. UI (local):
+picker shows 7 courses, Philidor Defense 0/1503 with all 30 non-info chapter rows in order;
+All Sections lists it (1598); drill smoke test "Philidor Shirov 5.g4 #1" played clean to
+the review card.
 
 ### 2026-09-21 (rev 16) — session-list tap targets, restore removed lines, mid-line ◀ ▶ browsing
 

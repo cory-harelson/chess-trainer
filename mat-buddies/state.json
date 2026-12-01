@@ -54,7 +54,8 @@
     },
     "wed": {
      "k": true,
-     "x": false
+     "x": false,
+     "a": true
     },
     "thu": {
      "k": true,
@@ -63,10 +64,26 @@
     "fri": {
      "h": true,
      "x": false
+    },
+    "tue": {
+     "x": true,
+     "k": false,
+     "a": false,
+     "h": false
+    },
+    "sat": {
+     "x": true,
+     "k": false,
+     "a": false,
+     "h": false
     }
    },
    "moose": {
     "mon": {
+     "k": true,
+     "x": false
+    },
+    "wed": {
      "k": true,
      "x": false
     }
@@ -95,9 +112,29 @@
      "h": false
     }
    }
+  },
+  "2026-12-07": {
+   "max": {
+    "sat": {
+     "x": true,
+     "k": false,
+     "a": false,
+     "h": false
+    }
+   }
+  },
+  "2026-12-14": {
+   "max": {
+    "sat": {
+     "x": true,
+     "k": false,
+     "a": false,
+     "h": false
+    }
+   }
   }
  },
- "lastTime": 1796084756,
+ "lastTime": 1796164772,
  "seen": [
   "T0mOmjggkMCm",
   "UxhGdlN2nBsk",
@@ -127,6 +164,12 @@
   "fBAE4xPILOsp",
   "oFYfFZbhkRtT",
   "AsC41CPGYNTF",
-  "0eTGsrjaiKXI"
+  "0eTGsrjaiKXI",
+  "5PSJZuA9Lpra",
+  "AeG4EBiU7kdo",
+  "DShjYuy0yzHb",
+  "EIFaRgkPtdHt",
+  "IutMo6mVj3iU",
+  "sViswm3vI4BK"
  ]
 }

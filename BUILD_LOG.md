@@ -36,10 +36,10 @@ Fetch it directly:
 
 ---
 
-## CURRENT STATE — 2026-11-30 (rev 17)
+## CURRENT STATE — 2026-12-02 (rev 18)
 
 - Live: https://cory-harelson.github.io/chess-trainer/
-- HEAD: `<this commit>` · `index.html` = 1,525,229 bytes (sha256 4268bee5…)
+- HEAD: `<this commit>` · `index.html` = 1,624,284 bytes (sha256 c786fcfd…)
 - Validation: 3,708 non-partial lines replayed strictly through the embedded chess.js —
   0 illegal moves, 0 non-canonical SANs; 3,740 chapterId refs, all resolving; 32 partials;
   0 duplicate variation ids across courses. Custom-course invariants unchanged from rev 16
@@ -62,7 +62,7 @@ Fetch it directly:
 | The Madman's Philidor Defense (James Canty III) | 158 | explicit (10) |
 | Lifetime Repertoires: Stonewall Dutch (Simon Williams) | 520 | explicit (27) |
 | Cory's Custom Study Lines (all `added:true`, site:"custom") | 221 | explicit (11) |
-| Lifetime Repertoires: Philidor Defense (GM Pepe Cuenca) | 1,598 | explicit (32) |
+| Lifetime Repertoires: Philidor Defense (GM Pepe Cuenca) | 1,598 | explicit (32); 643 lines labelled `| Alternative …` (rev 18) |
 
 **Features present in `index.html`:**
 
@@ -93,6 +93,53 @@ Fetch it directly:
   line from the matches panel or All Sections (jumpStack snapshots, explorer tab only)
 
 ## CHANGE LOG (newest first)
+
+### 2026-12-02 (rev 18) — Philidor Defense (Cuenca): 643 lines labelled "| Alternative N...move" so every position has ONE main answer
+
+**Cory's report:** the course often shows two different Black moves from the same position
+(his example: "Philidor endgame with 7.f3 #1" plays 10...Nc6, every later line 10...Nbd7), so
+in drills he can't know which one a line wants. Ask: mark the non-recommended ones like the
+Benoni's `| Alternative …` names so he can pull them out of the stack.
+
+**What shipped (data only — names + notes; no moves, ids, order or code changed):**
+- Found every position where two TRAINABLE Philidor lines give Black different moves
+  (posKey = placement+turn+castling): **79 branch points**. Each got one MAIN move.
+- Every line playing a non-main move at any branch point is renamed
+  `<name> | Alternative <N...san>[, <N...san>…]` (all its deviations, in move order) and gets
+  a `note` ("ALTERNATIVE line — … Main repertoire plays X; this line plays Y."). **603
+  trainable + 40 info lines = 643.** `trGkey` strips `| …`, so picker families are unchanged.
+- **Residual check: 0 positions left where two unlabelled trainable lines disagree.**
+- Biggest call: **4.Nf3 → 4...Nbd7 (Closed Philidor, chapters 17-26) is MAIN; 4...exd4 (Open
+  Philidor, chapters 12-16, 383 trainable lines) is labelled Alternative.** Basis: Pepe's
+  intro calls 4...Nbd7 his favourite / career-long line and says the two blocks are
+  either-or; it also matches Cory's Black Lion repertoire. Lines inside the Open block that
+  also take a second-choice move list both (e.g. `… | Alternative 4...exd4, 7...d5`).
+- How MAIN was chosen, in order: (1) chess.com's own ALTERNATIVE variation type (31 branch
+  points: one side all-ALTERNATIVE); (2) Pepe's comment at the branch — first vs second
+  recommendation, "main line", "best move" (29); (3) no stated preference → more lines (13);
+  (4) still tied → shown first (6). The full 79-row table with the reason for each is in the
+  desktop folder: `philidor-alternatives.md` (NOT in this repo — it paraphrases course text).
+- 7 lines chess.com types ALTERNATIVE were left unlabelled: they only differ from other
+  lines at WHITE's moves, so Black never has two answers there.
+- Variation `type` (LESSON/ALTERNATIVE/INFORMATIONAL) is not stored in the DB; it lives in
+  the scrape. Re-derive from `GetCourseLearningSession` if needed.
+
+**To flip a decision later:** rerun the labeller from the UNLABELLED names (strip
+`\s*\|\s*Alternative.*$` and the notes starting "ALTERNATIVE line") with the changed main move;
+don't hand-edit — one branch point can touch hundreds of names.
+
+**Extraction gotcha UPDATE:** the courses JWT lives ~30 min and the SPA does NOT refresh it
+(a long in-page scrape dies with 401 "Expired JWT Token"). Fix without losing in-page state:
+open a second chess.com tab, patch `fetch` there, click a lesson, and `BroadcastChannel` the
+fresh headers to the working tab. Comments (`preComment`/`postComment`, JSON `data[].val`,
+some vals are non-string arrow/highlight objects) come with `GetCourseTrainingForLearning`.
+
+Base verified by SHA-256 before the splice (4268bee5…, rule #1). Splice = the Philidor
+course's JSON span only (located by its course-id marker; span round-trips exactly);
+courses 1-6 and all code byte-identical. Validation: 3,708 non-partial strict replay clean
+(0 illegal, 0 non-canonical); 3,740 chapterId refs resolve; 0 duplicate ids; `node --check`
+OK. UI (local): picker chapter 11 shows `… 7.f3 #1 | Alternative 10...Nc6` inside the
+"Philidor endgame with 7.f3" family (0/8); trainer header + session list show the label.
 
 ### 2026-11-30 (rev 17) — NEW COURSE: Lifetime Repertoires: Philidor Defense (GM Pepe Cuenca, 1,598 lines)
 

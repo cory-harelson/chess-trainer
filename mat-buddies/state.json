@@ -120,6 +120,12 @@
      "k": false,
      "a": false,
      "h": false
+    },
+    "fri": {
+     "x": true,
+     "k": false,
+     "a": false,
+     "h": false
     }
    }
   },
@@ -130,11 +136,29 @@
      "k": false,
      "a": false,
      "h": false
+    },
+    "tue": {
+     "x": true,
+     "k": false,
+     "a": false,
+     "h": false
+    },
+    "thu": {
+     "x": true,
+     "k": false,
+     "a": false,
+     "h": false
+    },
+    "fri": {
+     "x": true,
+     "k": false,
+     "a": false,
+     "h": false
     }
    }
   }
  },
- "lastTime": 1796229485,
+ "lastTime": 1796394479,
  "seen": [
   "T0mOmjggkMCm",
   "UxhGdlN2nBsk",
@@ -173,6 +197,10 @@
   "sViswm3vI4BK",
   "lqn1DSE3SnrE",
   "d7g5Ex48dclK",
-  "DMEGTqTmjytX"
+  "DMEGTqTmjytX",
+  "dGH1v8yvSAKt",
+  "T9MKNScqTpAJ",
+  "85yJZCnpRQoX",
+  "oMwaHspnwC0E"
  ]
 }

@@ -163,6 +163,32 @@
      "a": false,
      "h": false
     }
+   },
+   "jacob": {
+    "mon": {
+     "h": true,
+     "x": false,
+     "k": true
+    },
+    "wed": {
+     "k": true,
+     "x": false,
+     "h": true
+    },
+    "thu": {
+     "k": true,
+     "x": false
+    },
+    "fri": {
+     "h": true,
+     "x": false
+    },
+    "sat": {
+     "x": true,
+     "k": false,
+     "a": false,
+     "h": false
+    }
    }
   },
   "2026-12-14": {
@@ -194,7 +220,7 @@
    }
   }
  },
- "lastTime": 1796612548,
+ "lastTime": 1796618932,
  "seen": [
   "T0mOmjggkMCm",
   "UxhGdlN2nBsk",
@@ -249,6 +275,13 @@
   "LiMZzG2BLhJC",
   "l57GyGVd1jqW",
   "6EPU7DDukSic",
-  "c5H8wI6k8eZr"
+  "c5H8wI6k8eZr",
+  "3ZtP6XFezLqj",
+  "M02DszTJ3xqN",
+  "PmqsBvVrBFVi",
+  "Hdp1lulOw5wa",
+  "QWAnXprEoJav",
+  "qjql58q27et6",
+  "NkmUScpA9FqT"
  ]
 }

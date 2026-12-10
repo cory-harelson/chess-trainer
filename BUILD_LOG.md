@@ -36,10 +36,10 @@ Fetch it directly:
 
 ---
 
-## CURRENT STATE — 2026-12-10 (rev 21)
+## CURRENT STATE — 2026-12-10 (rev 22)
 
 - Live: https://cory-harelson.github.io/chess-trainer/
-- HEAD: `<this commit>` · `index.html` = 1,779,367 bytes (sha256 3e72566f…)
+- HEAD: `<this commit>` · `index.html` = 1,816,912 bytes (sha256 97a95ca6…)
 - Validation: 4,151 non-partial lines replayed strictly through the embedded chess.js —
   0 illegal moves, 0 non-canonical SANs; 4,183 chapterId refs, all resolving; 32 partials;
   0 duplicate variation ids across courses. Custom-course invariants unchanged from rev 16
@@ -68,7 +68,9 @@ Fetch it directly:
 **Features present in `index.html`:**
 
 - Non-chess.com courses (rev 19): `chessLink()` returns `vv.link || course.link || null` when
-  `course.site` is set and is not `"chess.com"`, so their lines show no bogus chess.com ↗ link
+  `course.site` is set and is not `"chess.com"`, so their lines show no bogus chess.com ↗ link.
+  Rev 22: every Jobava line carries a `link` to its Ginger GM library lesson, and
+  `linkTitle(href, dflt)` gives gingergm.com links their own tooltip
 - Material-count badge: +N pill on the leading player's side of the board, all views
   (`updateMaterialBadges()` at the end of `renderPosition()`; P1/N3/B3/R5/Q9; hidden when equal)
 - Line notes + `flag: "skip"` annotations — 15 notes / 13 skip flags: 11 flagged Black Lion
@@ -96,6 +98,38 @@ Fetch it directly:
   line from the matches panel or All Sections (jumpStack snapshots, explorer tab only)
 
 ## CHANGE LOG (newest first)
+
+### 2026-12-10 (rev 22) — Jobava London: every line links to its Ginger GM library lesson (↗)
+
+**Cory's ask:** the course was bought on Ginger GM, so give its lines links that work like the
+chess.com ones; he is logged in at https://gingergm.com/library/new-jobava-london-system/.
+
+**What the site offers (read in his Chrome):** one player page with a 55-item playlist (video +
+board + PGN per item). Selecting item N sets the URL to
+`https://gingergm.com/library/new-jobava-london-system/new_jobava_london_<N>` — checked for all
+55 by clicking through the list, and a direct load of `…_38` opens "38 of 55". Item N = PGN file
+N of the download (same titles/order). **There is no per-line or per-move deep link** (unlike
+chess.com's `?move=`), so a link opens the LESSON the line comes from, not the exact position.
+
+**What shipped:**
+- All 443 Jobava variations got `link` = the lesson URL of the PGN file the line was built from:
+  theory lines → that chapter's theory lesson (alternatives included, e.g. ch. 5.1 → 34), Common
+  Ideas / Intro / What's New lines → their own idea lesson (1–15), model games → their own game
+  lesson. Course object got `link` = the library URL. Nothing else in the course changed
+  (ids, names, moves, notes, chapters identical; `build.py` now emits the links).
+- Code (4 small edits): new `linkTitle(href, dflt)`; the three ↗ tooltips (explorer match row,
+  trainer current line, session summary) use it, so Ginger GM links read "Open this lesson on
+  Ginger GM (video + board)" instead of "…on chess.com". chess.com links unchanged.
+- The links need a Ginger GM login in that browser (the library is behind his account).
+
+**Checks:** course JSON differs from rev 20's only by the added `link` fields; DB span replaced
+in place on the rev 21 base, rest of the DB identical; code diff = the 4 edits above;
+`node --check` clean; whole DB 8 courses, 4,151 lines, 0 illegal, 0 non-canonical, 32 partials,
+4,183 refs, 0 bad, 0 duplicate ids. Rendered locally: after 1.d4 d5 2.Nc3 Nf6 3.Bf4 g6 4.e3 Bg7
+5.h4 h5 the 26 match rows link to lessons 37 (6) and 38 (20) with the new tooltip.
+**Live check was by SHA-256 only:** Cory had a live trainer session in his Chrome profile (it
+restored itself when the live page was opened there), so the live app was not opened again to
+avoid touching it. Jobava variation order is unchanged in this rev, so that session survives.
 
 ### 2026-12-10 (rev 21) — Philidor Defense: all 643 Alternative lines moved into an "Alternatives" subsection
 

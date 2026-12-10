@@ -36,12 +36,12 @@ Fetch it directly:
 
 ---
 
-## CURRENT STATE — 2026-12-02 (rev 18)
+## CURRENT STATE — 2026-12-10 (rev 19)
 
 - Live: https://cory-harelson.github.io/chess-trainer/
-- HEAD: `<this commit>` · `index.html` = 1,624,284 bytes (sha256 c786fcfd…)
-- Validation: 3,708 non-partial lines replayed strictly through the embedded chess.js —
-  0 illegal moves, 0 non-canonical SANs; 3,740 chapterId refs, all resolving; 32 partials;
+- HEAD: `<this commit>` · `index.html` = 1,774,263 bytes (sha256 e45f32ae…)
+- Validation: 4,151 non-partial lines replayed strictly through the embedded chess.js —
+  0 illegal moves, 0 non-canonical SANs; 4,183 chapterId refs, all resolving; 32 partials;
   0 duplicate variation ids across courses. Custom-course invariants unchanged from rev 16
   (0 prefix/exact duplicates within the non-Quickstarter chapters AND within the
   Quickstarter itself; every Quickstarter line = its parent's full move list, 31/31,
@@ -52,7 +52,7 @@ Fetch it directly:
   (SF16); python-chess installs with `pip install chess --break-system-packages
   --only-binary :all:`** (the sdist build fails — the wheel works).
 
-**Courses (7) — ALL use explicit chapter structure:**
+**Courses (8) — ALL use explicit chapter structure:**
 
 | Course | Variations | Chapters |
 |---|---|---|
@@ -63,9 +63,12 @@ Fetch it directly:
 | Lifetime Repertoires: Stonewall Dutch (Simon Williams) | 520 | explicit (27) |
 | Cory's Custom Study Lines (all `added:true`, site:"custom") | 221 | explicit (11) |
 | Lifetime Repertoires: Philidor Defense (GM Pepe Cuenca) | 1,598 | explicit (32); 643 lines labelled `| Alternative …` (rev 18) |
+| The New Jobava London System (GM Simon Williams, Ginger GM; WHITE; `site:"gingergm"`) | 443 | explicit (21); 374 trainable (120 labelled `| Alternative …`) + 69 info (rev 19) |
 
 **Features present in `index.html`:**
 
+- Non-chess.com courses (rev 19): `chessLink()` returns `vv.link || course.link || null` when
+  `course.site` is set and is not `"chess.com"`, so their lines show no bogus chess.com ↗ link
 - Material-count badge: +N pill on the leading player's side of the board, all views
   (`updateMaterialBadges()` at the end of `renderPosition()`; P1/N3/B3/R5/Q9; hidden when equal)
 - Line notes + `flag: "skip"` annotations — 15 notes / 13 skip flags: 11 flagged Black Lion
@@ -93,6 +96,61 @@ Fetch it directly:
   line from the matches panel or All Sections (jumpStack snapshots, explorer tab only)
 
 ## CHANGE LOG (newest first)
+
+### 2026-12-10 (rev 19) — NEW COURSE: The New Jobava London System (GM Simon Williams, Ginger GM) — 443 lines, WHITE
+
+**Cory's ask:** set up his new White course in the trainer; copy the course's own sections if it
+has them. Source: a Ginger GM download (zip on his PC: 55 videos + 55 PGNs, one annotated game
+tree per video). **Not a chess.com course** — no course/variation URLs exist.
+
+**What shipped:**
+- Course appended LAST (index 7; snapshots store course indexes), id
+  `5db2d000-e7ba-4b29-8bef-fe972adfd9ea`, `color:"white"`, `site:"gingergm"`.
+  **Moves only — none of the PGN annotation text is in the repo** (the download's licence
+  forbids redistribution; notes on lines are our own words).
+- **21 chapters mirroring the course's own order:** Introduction & Overview · Common Ideas (the 10
+  ideas + "played together") · What's New Since the First Course · Chapters 1–15 incl. 5.1 and
+  6.1 (same titles as the course) · Bonus: Secret Weapon 1.Nc3. Each chapter's model games sit
+  in it as `Model Game #N | White vs Black (year)` info lines (the course puts a chapter's model
+  games BEFORE its theory video — files 16-18 belong to Chapter 1, etc.).
+- **443 variations = 374 trainable + 69 info.** Every root-to-leaf path of a PGN tree is a line.
+  Info = model games (22, full game, main line only), Introduction/Overview, What's New, and any
+  Common Ideas line that plays a non-repertoire White move (old 4.e3 order, plain-London 2.Bf4
+  demos) — those carry a note naming the repertoire move.
+- **ONE main White move per position** (rev 18 convention): 254 unlabelled trainable lines,
+  0 positions where two of them disagree. 120 trainable lines are
+  `<name> | Alternative N.move[, …]` + the standard note. Main = the PGN's first move at each
+  White branch point, theory chapters in course order, plus these calls:
+  - 3...c5: **4.e4 (ch. 5) main, all of ch. 5.1 (4.e3) Alternative** — the course's own words.
+  - 3...g6 4.e3 Bg7 5.h4 h5 6.Nf3 O-O: **7.Ne5 main** (ch. 6.1's dedicated main line); 7.Be2
+    (ch. 6's first move), 7.Qd2 and 7.Nb5 ("our suggested safe way") are Alternatives.
+  - ch. 5, 9...g6 10.Nf3 Bg7: **11.Qe3 main**; the PGN's first move 11.Be2 is "how Niemann
+    lost" and is dropped.
+  - 3...a6 4.e3 e6: 5.h4 main; 5.Bd3 (safe) and 5.g4 (old) are Alternative blocks.
+  - Bonus 1.Nc3 is `| Alternative 1.Nc3` (start position's main move is 1.d4).
+- **Dropped on purpose:** White moves marked ?/?!/?? (14) and bare one-move White asides (89);
+  the author's own blunder game (6.1, 8.dxc5); a corrupted PGN fragment in ch. 11 (comment text
+  parsed as moves, 6.Bc5); Slav/Scotch move-order asides (2.c4, 1.e4); and 43 theory lines whose
+  every White decision is already drilled by another kept line (Black-move stubs and
+  transposition duplicates, compared by position). 3 full-game dumps (>60 plies) are cut at
+  move 20 with a note. Common Idea 10 starts from a FEN in the PGN; it is rebuilt from the
+  ch. 4 move order (…5.dxc5 Nc6 6.Nf3 e6) and is info (6.Nf3 is not the main 6.a3).
+- Line names are the Black defence that defines the family, e.g. `4...Na6 5.e3 c6 6.Nc3 Nc7 #2`;
+  families of more than 8 lines split at Black's next choice. Names are unique course-wide.
+- **Code (1 line):** `chessLink()` no longer builds a chess.com URL for a course whose `site`
+  is not `"chess.com"` (returns `vv.link || course.link || null`).
+- Variation ids are uuid5(course id, chapter + moves) — **re-running the builder keeps ids**
+  (training stats) as long as a line's moves and chapter don't change.
+
+**How it was built / how to change it:** `_tools/jobava-builder/` in Cory's desktop folder
+(`build.py`, `jb_common.py`, `integrate.py`, `validate.js`, `invariants.py`, the 55 PGNs).
+`REORDER` / `DROP` at the top of `build.py` are the manual decisions above. To flip a main
+move, edit those and re-run — never hand-edit names.
+
+**Validation:** 4,151 non-partial lines, 0 illegal, 0 non-canonical (new course: 443/443);
+4,183 chapter refs resolve; 0 duplicate ids; `node --check` clean; diff vs rev 18 = the DB
+line (purely appended) + the one `chessLink` line. Browser: picker shows the course with its
+chapters and families; a drill as White (incl. a deliberate miss → re-drill) behaves normally.
 
 ### 2026-12-02 (rev 18) — Philidor Defense (Cuenca): 643 lines labelled "| Alternative N...move" so every position has ONE main answer
 

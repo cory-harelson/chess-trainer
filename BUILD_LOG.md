@@ -36,10 +36,10 @@ Fetch it directly:
 
 ---
 
-## CURRENT STATE — 2026-12-10 (rev 19)
+## CURRENT STATE — 2026-12-10 (rev 20)
 
 - Live: https://cory-harelson.github.io/chess-trainer/
-- HEAD: `<this commit>` · `index.html` = 1,774,263 bytes (sha256 e45f32ae…)
+- HEAD: `<this commit>` · `index.html` = 1,776,092 bytes (sha256 af46cd22…)
 - Validation: 4,151 non-partial lines replayed strictly through the embedded chess.js —
   0 illegal moves, 0 non-canonical SANs; 4,183 chapterId refs, all resolving; 32 partials;
   0 duplicate variation ids across courses. Custom-course invariants unchanged from rev 16
@@ -63,7 +63,7 @@ Fetch it directly:
 | Lifetime Repertoires: Stonewall Dutch (Simon Williams) | 520 | explicit (27) |
 | Cory's Custom Study Lines (all `added:true`, site:"custom") | 221 | explicit (11) |
 | Lifetime Repertoires: Philidor Defense (GM Pepe Cuenca) | 1,598 | explicit (32); 643 lines labelled `| Alternative …` (rev 18) |
-| The New Jobava London System (GM Simon Williams, Ginger GM; WHITE; `site:"gingergm"`) | 443 | explicit (21); 374 trainable (120 labelled `| Alternative …`) + 69 info (rev 19) |
+| The New Jobava London System (GM Simon Williams, Ginger GM; WHITE; `site:"gingergm"`) | 443 | explicit (36 = 20 course chapters + 16 `group:"Alternatives"` chapters); 374 trainable (254 main + 120 `| Alternative …`, all 120 in the Alternatives group since rev 20) + 69 info |
 
 **Features present in `index.html`:**
 
@@ -96,6 +96,42 @@ Fetch it directly:
   line from the matches panel or All Sections (jumpStack snapshots, explorer tab only)
 
 ## CHANGE LOG (newest first)
+
+### 2026-12-10 (rev 20) — Jobava London: all Alternative lines moved into their own "Alternatives" subsection
+
+**Cory's ask:** put the alternatives in their own subsection so it is easy to unselect them all
+when setting up training.
+
+**What shipped (data only — the app code is byte-identical to rev 19):**
+- The 120 `| Alternative …` lines left their course chapters and now live in 16 new chapters
+  named `Alternatives: <original chapter name>` carrying `group:"Alternatives"`. The picker and
+  All Sections already render a chapter `group` as an extra collapsible level (built for the
+  custom course's "Black Lion"), so the course now reads: the main chapters (ungrouped, 254
+  trainable) and then one **Alternatives** header (0/120) holding a chapter per source chapter.
+  One checkbox on that header selects/unselects every alternative: course ✓ → 374, Alternatives
+  ✗ → 254 (tested in the rendered picker).
+- Alt chapters are appended AFTER all main chapters (chapters render in first-appearance order;
+  ungrouped chapters all collect ahead of the group). Chapter ids: uuid5(course id,
+  `chapter|alt|<key>`).
+- **Variation ids unchanged for all 443 lines** (ids still derive from the ORIGINAL chapter key +
+  moves), so stats survive. Moves, info flags and notes unchanged. 86 lines renamed: main and
+  alternative lines of a family are now numbered separately (`X #1…` in the main chapter,
+  `X #1… | Alternative …` in the Alternatives chapter) so neither side has number gaps.
+- Chapter 5.1 (3...c5 4.e3) is all-Alternative: its main chapter keeps only its 2 model games
+  (info), the 26 lines are under Alternatives. The Bonus 1.Nc3 chapter's 2 lines are both
+  `| Alternative 1.Nc3`, so it exists only under Alternatives (the empty main shell is not emitted).
+- 36 chapters now (20 with main/info lines + 16 Alternatives). Course JSON span replaced in
+  place, located by course id (`_tools/jobava-builder/integrate2.py`); everything outside the
+  span byte-identical to rev 19.
+
+**Checks:** course alone 443/443 legal + canonical, 443 refs resolve; invariants: 254 main
+trainable, 876 positions, 0 with two main White moves; 120 alt lines, 0 problems; 0 duplicate
+names; chapter order = first appearance. Whole DB: 8 courses, 4,151 lines, 0 illegal, 0
+non-canonical, 32 partials, 4,183 refs, 0 bad, 0 duplicate ids. Rendered picker read locally and
+on the live site.
+
+**NOT done:** the Philidor Defense course's 643 Alternative lines still sit inside their own
+chapters (not asked; same technique would work — new `group:"Alternatives"` chapters, ids kept).
 
 ### 2026-12-10 (rev 19) — NEW COURSE: The New Jobava London System (GM Simon Williams, Ginger GM) — 443 lines, WHITE
 

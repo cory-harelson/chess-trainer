@@ -36,10 +36,10 @@ Fetch it directly:
 
 ---
 
-## CURRENT STATE — 2026-12-10 (rev 20)
+## CURRENT STATE — 2026-12-10 (rev 21)
 
 - Live: https://cory-harelson.github.io/chess-trainer/
-- HEAD: `<this commit>` · `index.html` = 1,776,092 bytes (sha256 af46cd22…)
+- HEAD: `<this commit>` · `index.html` = 1,779,367 bytes (sha256 3e72566f…)
 - Validation: 4,151 non-partial lines replayed strictly through the embedded chess.js —
   0 illegal moves, 0 non-canonical SANs; 4,183 chapterId refs, all resolving; 32 partials;
   0 duplicate variation ids across courses. Custom-course invariants unchanged from rev 16
@@ -62,7 +62,7 @@ Fetch it directly:
 | The Madman's Philidor Defense (James Canty III) | 158 | explicit (10) |
 | Lifetime Repertoires: Stonewall Dutch (Simon Williams) | 520 | explicit (27) |
 | Cory's Custom Study Lines (all `added:true`, site:"custom") | 221 | explicit (11) |
-| Lifetime Repertoires: Philidor Defense (GM Pepe Cuenca) | 1,598 | explicit (32); 643 lines labelled `| Alternative …` (rev 18) |
+| Lifetime Repertoires: Philidor Defense (GM Pepe Cuenca) | 1,598 | explicit (60 = the 32 course chapters + 28 `group:"Alternatives"` chapters); 643 lines labelled `| Alternative …` (rev 18), all in the Alternatives group since rev 21 |
 | The New Jobava London System (GM Simon Williams, Ginger GM; WHITE; `site:"gingergm"`) | 443 | explicit (36 = 20 course chapters + 16 `group:"Alternatives"` chapters); 374 trainable (254 main + 120 `| Alternative …`, all 120 in the Alternatives group since rev 20) + 69 info |
 
 **Features present in `index.html`:**
@@ -97,6 +97,38 @@ Fetch it directly:
 
 ## CHANGE LOG (newest first)
 
+### 2026-12-10 (rev 21) — Philidor Defense: all 643 Alternative lines moved into an "Alternatives" subsection
+
+**Cory's ask:** same as rev 20, for the Philidor Defense course ("Yes, do Philidor").
+
+**What shipped (data only — app code byte-identical to rev 19/20):**
+- The 643 `| Alternative …` lines (603 trainable + 40 info) now sit in 28 new chapters named
+  `Alternatives: <original chapter name>` with `group:"Alternatives"`, appended after all main
+  lines. Picker: the main chapters (900 trainable), then one **Alternatives** header (0/603)
+  with a chapter per source chapter. Course ✓ → 1503, Alternatives ✗ → 900 (tested in the
+  rendered picker).
+- **Only `chapterId` and physical order changed.** Variation ids, names, moves, notes, info
+  flags identical for all 1,598 lines (chess.com ↗ links use course id + variation id, so they
+  are unaffected). Main lines keep their relative order; alternatives keep theirs.
+- The 32 original chapters stay in `chapters` with their chess.com ids, in order, even the ones
+  left EMPTY (Block 1: Open Philidor and ch. 12–16 — the whole Open Philidor block is
+  Alternative — plus nothing else); empty chapters never render. So the main list runs
+  1–11, then 17–26 (+ Block 2 and Model Games when info lines are included).
+- New chapter ids: uuid5(course id, `chapter|alt|<original chapter id>`).
+- Done by `_tools/alt-chapters/split_alternatives.py <base.html> <sha256> <course id> <out.html>`
+  (desktop folder): generic, idempotent, replaces only that course's JSON span (asserts the span
+  round-trips byte-identically first). **After re-running the rev 18 labeller to flip a branch,
+  re-run this script** — it puts every line in the main or Alternatives chapter its current name
+  calls for.
+- Side effect: every Philidor variation index shifted, so a paused live session containing
+  Philidor lines is dropped on next load (`trTryRestore` checks `vid` at the stored index and
+  discards the snapshot on mismatch — by design). Stats and selections are keyed by id and survive.
+
+**Checks:** other 7 courses byte-identical; everything outside the course span identical; 643
+lines moved, 0 non-alternative lines moved; script idempotent. Whole DB: 8 courses, 4,151 lines,
+0 illegal, 0 non-canonical, 32 partials, 4,183 refs, 0 bad, 0 duplicate ids. Rendered picker read
+locally and on the live site.
+
 ### 2026-12-10 (rev 20) — Jobava London: all Alternative lines moved into their own "Alternatives" subsection
 
 **Cory's ask:** put the alternatives in their own subsection so it is easy to unselect them all
@@ -130,8 +162,7 @@ names; chapter order = first appearance. Whole DB: 8 courses, 4,151 lines, 0 ill
 non-canonical, 32 partials, 4,183 refs, 0 bad, 0 duplicate ids. Rendered picker read locally and
 on the live site.
 
-**NOT done:** the Philidor Defense course's 643 Alternative lines still sit inside their own
-chapters (not asked; same technique would work — new `group:"Alternatives"` chapters, ids kept).
+(The Philidor Defense course got the same treatment in rev 21.)
 
 ### 2026-12-10 (rev 19) — NEW COURSE: The New Jobava London System (GM Simon Williams, Ginger GM) — 443 lines, WHITE
 

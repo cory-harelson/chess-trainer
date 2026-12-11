@@ -122,7 +122,7 @@
      "h": false
     },
     "fri": {
-     "x": true,
+     "x": false,
      "k": false,
      "a": false,
      "h": false
@@ -173,7 +173,8 @@
     },
     "fri": {
      "k": true,
-     "x": false
+     "x": false,
+     "h": false
     },
     "sat": {
      "x": true,
@@ -281,7 +282,7 @@
    }
   }
  },
- "lastTime": 1796857486,
+ "lastTime": 1796940962,
  "seen": [
   "T0mOmjggkMCm",
   "UxhGdlN2nBsk",
@@ -425,6 +426,16 @@
   "2MXfVyybX92l",
   "hgCqDB5H0Jmv",
   "7o1YNZUGbYRq",
-  "5f4ZEcJW4xI7"
+  "5f4ZEcJW4xI7",
+  "PwWqFCanUigM",
+  "VL1QTEG9JM7j",
+  "yvMZSHVan9xg",
+  "38kZvMHdHTyH",
+  "kOAphJgRMc2y",
+  "s2bgB0UYjB8o",
+  "pVDbiTVVEQhk",
+  "SJGFWSWiFShI",
+  "LrrbAWfhFZCS",
+  "dNolgTGnKmfE"
  ]
 }

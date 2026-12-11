@@ -36,10 +36,10 @@ Fetch it directly:
 
 ---
 
-## CURRENT STATE — 2026-12-10 (rev 23)
+## CURRENT STATE — 2026-12-11 (rev 24)
 
 - Live: https://cory-harelson.github.io/chess-trainer/
-- HEAD: `<this commit>` · `index.html` = 1,831,355 bytes (sha256 78bf058f…)
+- HEAD: `<this commit>` · `index.html` = 1,833,168 bytes (sha256 31df762a…)
 - Validation: 4,151 non-partial lines replayed strictly through the embedded chess.js —
   0 illegal moves, 0 non-canonical SANs; 4,183 chapterId refs, all resolving; 32 partials;
   0 duplicate variation ids across courses. Custom-course invariants unchanged from rev 16
@@ -71,7 +71,8 @@ Fetch it directly:
   The annotation TEXT IS NOT IN THIS REPO AND MUST NEVER BE** (licensed course material, public
   repo). Each device imports a private "cce-notes" JSON once (Notes ▸ Import notes file…), kept in
   IndexedDB `cce_notes` / store `kv` / key `notes`. Off by default; see the rev 23 entry for the
-  toggle rules and the file format
+  toggle rules and the file format. Rev 24: the private file now covers ALL 8 courses (per-line,
+  ply-keyed sets + a per-course text table for the chess.com courses and the custom course)
 
 - Non-chess.com courses (rev 19): `chessLink()` returns `vv.link || course.link || null` when
   `course.site` is set and is not `"chess.com"`, so their lines show no bogus chess.com ↗ link.
@@ -104,6 +105,56 @@ Fetch it directly:
   line from the matches panel or All Sections (jumpStack snapshots, explorer tab only)
 
 ## CHANGE LOG (newest first)
+
+### 2026-12-11 (rev 24) — Notes for ALL courses: per-line sets, text table, explorer grouping (code only)
+
+**Cory's ask:** the Notes panel (rev 23) for every course, not only Jobava.
+
+**The separate file stays, for every course.** It was never a Ginger GM setting: the chess.com
+courses are paid, copyrighted text too, and this repo + site are public. **No annotation text is
+in `index.html` or this log — keep it that way.** One combined private file now holds all 8
+courses (`chess-course-notes.json` in Cory's desktop folder, ~4.6 MB); each device imports it
+once (Notes ▸ Import notes file…; importing replaces a course's earlier notes).
+
+**Where the chess.com text comes from:** `CoursesTrainingService/GetCourseTrainingForLearning`
+(body `{variationId, learningSessionId}`) returns, per ply, `preComment`, `postComment` and
+`alternativeMoves` next to the SAN/FEN. Any valid `learningSessionId` works for every course
+(capture one from the page's own call; a call without it 500s). Comments are token JSON:
+`{data:[{key:"C" text | "S" move | "V" nested variation (val = tokens, line bool) | "M" text}]}`
+with HTML and `@@SANStart@@ / @@StartBracket@@ / @@StartFEN@@…@@EndFEN@@` markers inside.
+Fetch: fetch-patch for the auth headers as in rev 17, ids read in-page from the live
+`index.html`, **2 serial workers with a 300 ms gap ≈ 2.9 req/s — 3,519 lines in 20 min, 0 errors,
+0 × 429** (worker-thread timers so a background tab is not throttled). Raw export: in-page Blob
+download (26.8 MB, with Cory's OK), kept in his folder under `_notes-private/`.
+
+**Notes file, additions to "cce-notes" v1 (rev 23 format still valid — Jobava is unchanged):**
+- a set with `ply:1` keys its notes by ply count (`"0"` = before move 1, `"n"` = after n moves)
+  instead of by SAN path; chess.com sets are keyed by variation id (one set per line);
+- a note's `t` may be a number = index into the course's `texts` table (the same comment
+  repeats across lines that share their first moves: 17,903 distinct texts for 48,573 notes);
+- `m` = other moves the course has at that point (chess.com `alternativeMoves`).
+- Mapping (`_tools/notes-viewer/build_notes.py`): the post comment of chess.com ply j goes to the
+  app ply with the same position (the app re-ordered 46 Black Lion lines and canonicalized SANs),
+  the pre comment to the ply before it. 1 comment in 44,177 could not be placed (a null-move
+  intro). **Every line of the six chess.com courses has text notes (3,519/3,519); 3,270 have one
+  on their last move.** Custom course: each move borrows the comment a source course gives the
+  same move in the same position — 221/221 lines covered.
+
+**Code (COURSES_DB and chess.js byte-identical to rev 23):** `annRaw()` / `annGet()` resolve
+path- or ply-keyed notes and the text table; note text keeps line breaks; "Other course moves
+here: …" line for `m`; the explorer groups identical comments across lines, ranks them by how
+many lines share them and labels each "<course> · <line> (+N more lines)" (max 6).
+**Fixed a rev 23 regression:** `white-space: nowrap` on the move chips stopped the move list
+from wrapping on phones (the page became wider than the screen on long lines); chips are now
+inline-blocks, which wrap between moves and still never break inside "O-O".
+
+**Checks:** base = live raw rev 23 by SHA-256; `node --check` clean; whole DB 8 courses, 4,151
+lines, 0 illegal, 0 non-canonical, 32 partials, 4,183 refs. Rendered locally with the combined
+file: import 57 ms, notes present after reload; drills in Black Lion, Old Benoni, Philidor
+Defense and the custom course start with notes off, show the right note mid-line and at the end;
+Jobava notes + arrows unchanged; explorer after 1.e4 d6 2.d4 Nf6 3.Nc3 e5 leads with the
+Philidor Defense comment shared by 73 lines; phone 375 px: 59-ply line wraps to 8 rows, no
+horizontal overflow. No annotation text in the built file (17,900 texts checked).
 
 ### 2026-12-10 (rev 23) — Course notes inside the app: Notes toggle, notes panel, board arrows (code only)
 

@@ -220,7 +220,7 @@
   /* ---------------- course notes (annotations) ---------------- */
   #ann-svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; z-index: 20; display: none; }
   #controls { max-width: var(--bw); }
-  #movestrip .mv { white-space: nowrap; }   /* "O-O" must not break at the hyphen (it overflowed the phone screen) */
+  #movestrip .mv, #movestrip .mvnum { white-space: nowrap; display: inline-block; }   /* "O-O" must not break at the hyphen (it overflowed the phone screen) */
   #btn-notes.on { background: #2c6f9c; color: #fff; box-shadow: inset 0 0 0 2px var(--link); }
   #btn-notes .nd { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--link);
     margin-left: 6px; vertical-align: middle; }
@@ -228,6 +228,8 @@
     padding: 8px 10px; font-size: 13.5px; line-height: 1.5; max-width: var(--bw); max-height: 230px;
     overflow-y: auto; overscroll-behavior: contain; }
   .ann-item { margin-bottom: 7px; }
+  .ann-item .tx { white-space: pre-line; }
+  #ann-box { overflow-wrap: anywhere; overflow-x: hidden; }
   .ann-item.prev { opacity: .7; }
   .ann-mv { font-weight: 800; color: #fff; margin-right: 6px; white-space: nowrap; }
   .ann-ev { color: var(--dim); font-size: 12px; margin-right: 6px; white-space: nowrap; }
@@ -3887,7 +3889,11 @@ document.getElementById('tr-new').onclick = function(){
 //   set key = a variation id, or the trailing number of the line's link (lesson number), or '*'
 //   path    = the SAN moves up to and including the annotated move, joined by spaces
 //   note    = { t text, g glyph, e evaluation, a arrows "Gd1h5,..", s squares "Rf7,..",
-//               x [alternatives to this move, as movetext], c continuation past the line, as movetext }
+//               x [alternatives to this move, as movetext], c continuation past the line, as movetext,
+//               m [other moves the course also accepts here] }
+//   rev 24: a set with ply:1 keys its notes by ply count ("0" = before the first move) instead of
+//   by path (per-line sets, e.g. chess.com courses), and a note's t may be a number = index into
+//   the course's `texts` table (the same comment repeats across lines that share their first moves).
 var ANN = { courses: {} };
 var annPref = (function(){ try { return JSON.parse(localStorage.getItem('cce_notes_v1')) || {}; } catch(e) { return {}; } })();
 var annLineOn = false;      // switched on during a line: lasts until the next line starts
@@ -3951,31 +3957,51 @@ function annToggle() {
   annRender();
 }
 function annHasText(n) { return !!(n && (n.t || n.c || (n.x && n.x.length))); }
+function annRaw(st, moves, ply) {
+  return st.set.notes[st.set.ply ? String(ply) : moves.slice(0, ply).join(' ')] || null;
+}
+function annGet(c, st, moves, ply) {       // the note with its text resolved from the course's table
+  var n = annRaw(st, moves, ply);
+  if (!n || typeof n.t !== 'number') return n;
+  var tx = ANN.courses[DB.courses[c].id].texts, o = {}, k;
+  for (k in n) o[k] = n[k];
+  o.t = (tx && tx[n.t]) || '';
+  return o;
+}
 // Notes for the position on the board. Trainer: the line being drilled (last move + the one
 // before it). Elsewhere: every annotated lesson that reaches this position.
 function annCollect() {
   var L = annTrainerLine(), out = [], path = moveStack.slice(0, ptr), key = path.join(' ');
   if (L) {
     var s = annSetFor(L.c, L.v);
-    if (s) out.push({ src: '', cur: s.set.notes[key] || null,
-                      prev: ptr > 0 ? (s.set.notes[path.slice(0, ptr - 1).join(' ')] || null) : null });
+    if (s) out.push({ src: '', cur: annGet(L.c, s, path, ptr),
+                      prev: ptr > 0 ? annGet(L.c, s, path, ptr - 1) : null });
     return { loaded: !!ANN.courses[DB.courses[L.c].id], course: DB.courses[L.c].name, list: out };
   }
+  // Many lines pass through one position and often carry the very same comment: group them.
   var seen = {}, more = 0, ms = (ptr === 0 || posIndex) ? currentMatches() : [];
   for (var i = 0; i < ms.length; i++) {
     var c = ms[i][0], v = ms[i][1], ply = ms[i][2];
     if (!ANN.courses[DB.courses[c].id]) continue;
     var st = annSetFor(c, v);
     if (!st) continue;
-    var k = DB.courses[c].variations[v].moves.slice(0, ply).join(' '), id = c + '|' + st.key + '|' + k;
-    if (seen[id]) continue;
-    seen[id] = 1;
-    var n = st.set.notes[k];
-    if (!n) continue;
-    if (out.length >= 6) { if (annHasText(n)) more++; continue; }
-    if (annHasText(n) || !out.length) out.push({ src: st.set.title || '', cur: n, prev: null });
+    var vv = DB.courses[c].variations[v], r = annRaw(st, vv.moves, ply);
+    if (!r) continue;
+    var id = c + '|' + (typeof r.t === 'number' ? '#' + r.t
+           : st.set.ply ? (r.t || st.key) : st.key + '|' + vv.moves.slice(0, ply).join(' '));
+    if (seen[id]) { seen[id].lines++; continue; }
+    var n = annGet(c, st, vv.moves, ply);
+    seen[id] = { src: st.set.title || (DB.courses[c].name + ' · ' + vv.name), cur: n, prev: null, lines: 1, seq: out.length };
+    out.push(seen[id]);
   }
-  out.sort(function(a, b){ return (annHasText(b.cur) ? 1 : 0) - (annHasText(a.cur) ? 1 : 0); });
+  // text first, then the comment shared by the most lines (the main-line note), then course order
+  out.sort(function(a, b){
+    return (annHasText(b.cur) ? 1 : 0) - (annHasText(a.cur) ? 1 : 0) || b.lines - a.lines || a.seq - b.seq;
+  });
+  var withText = out.filter(function(e2){ return annHasText(e2.cur); }).length;
+  out = out.slice(0, withText ? Math.min(6, withText) : 1);
+  more = Math.max(0, withText - out.length);
+  out.forEach(function(e2){ if (e2.lines > 1) e2.src += ' (+' + (e2.lines - 1) + ' more line' + (e2.lines === 2 ? '' : 's') + ')'; });
   return { loaded: Object.keys(ANN.courses).length > 0, course: '', list: out, more: more };
 }
 function annMovetext(s) {   // PGN movetext: moves highlighted, {comments} as prose
@@ -3985,10 +4011,11 @@ function annItemHtml(label, n, cls) {
   var h = '<div class="ann-item' + (cls ? ' ' + cls : '') + '">';
   if (label) h += '<span class="ann-mv">' + escapeHtml(label + (n.g || '')) + '</span>';
   if (n.e) h += '<span class="ann-ev">' + escapeHtml(n.e) + '</span>';
-  if (n.t) h += '<span>' + escapeHtml(n.t) + '</span>';
+  if (n.t) h += '<span class="tx">' + escapeHtml(n.t) + '</span>';
   else if (!annHasText(n) && (n.a || n.s)) h += '<span class="ann-none">arrows on the board</span>';
   (n.x || []).forEach(function(x){ h += '<div class="ann-alt"><b>Instead:</b> ' + annMovetext(x) + '</div>'; });
   if (n.c) h += '<div class="ann-alt"><b>The course goes on:</b> ' + annMovetext(n.c) + '</div>';
+  if (n.m && n.m.length) h += '<div class="ann-alt"><b>Other course moves here:</b> <span class="mt">' + escapeHtml(n.m.join(', ')) + '</span></div>';
   return h + '</div>';
 }
 var ANN_COL = { G: '#15a34a', R: '#e0443a', Y: '#e8b923', B: '#2f8fe0' };
@@ -4043,12 +4070,12 @@ function annRender() {
     var shown = 0;
     info.list.forEach(function(e){
       if (e.prev && annHasText(e.prev)) { h += annItemHtml(fmtPly(ptr - 2, moveStack[ptr - 2]), e.prev, 'prev'); shown++; }
-      if (e.cur && (annHasText(e.cur) || e.cur.a || e.cur.s || e.cur.e)) {
+      if (e.cur && (annHasText(e.cur) || e.cur.a || e.cur.s || e.cur.e || (e.cur.m && e.cur.m.length))) {
         if (e.src) h += '<span class="ann-src">' + escapeHtml(e.src) + '</span>';
         h += annItemHtml(ptr > 0 ? fmtPly(ptr - 1, moveStack[ptr - 1]) : '', e.cur, ''); shown++;
       }
     });
-    if (info.more) h += '<div class="ann-none">+' + info.more + ' more lesson' + (info.more === 1 ? '' : 's') + ' with a note here.</div>';
+    if (info.more) h += '<div class="ann-none">+' + info.more + ' more note' + (info.more === 1 ? '' : 's') + ' on this position in other lines.</div>';
     if (!shown) h += '<div class="ann-none">' + (inTrainer ? 'No note on the last two moves.' : 'No note for this position.') +
       ' &#9664; &#9654; step through the moves to read the others.</div>';
     if (!inTrainer) h += '<div class="ann-foot">' + (annAskRemove

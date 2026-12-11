@@ -217,13 +217,45 @@
   .match.skipline .name > span:first-child { text-decoration: line-through; text-decoration-color: rgba(240,184,126,.6); }
   .notedot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #6db2e0; flex: 0 0 auto; }
   .notedot.skip { background: #e09442; }
+  /* ---------------- course notes (annotations) ---------------- */
+  #ann-svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; z-index: 20; display: none; }
+  #controls { max-width: var(--bw); }
+  #movestrip .mv { white-space: nowrap; }   /* "O-O" must not break at the hyphen (it overflowed the phone screen) */
+  #btn-notes.on { background: #2c6f9c; color: #fff; box-shadow: inset 0 0 0 2px var(--link); }
+  #btn-notes .nd { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--link);
+    margin-left: 6px; vertical-align: middle; }
+  #ann-box { margin-top: 10px; background: var(--panel); border-left: 3px solid var(--link); border-radius: 6px;
+    padding: 8px 10px; font-size: 13.5px; line-height: 1.5; max-width: var(--bw); max-height: 230px;
+    overflow-y: auto; overscroll-behavior: contain; }
+  .ann-item { margin-bottom: 7px; }
+  .ann-item.prev { opacity: .7; }
+  .ann-mv { font-weight: 800; color: #fff; margin-right: 6px; white-space: nowrap; }
+  .ann-ev { color: var(--dim); font-size: 12px; margin-right: 6px; white-space: nowrap; }
+  .ann-src { display: block; font-size: 11px; color: var(--dim); font-weight: 700; letter-spacing: .2px; }
+  .ann-alt { margin-top: 4px; padding-left: 8px; border-left: 2px solid #55524e; font-size: 12.5px; color: #cfcdc9; }
+  .ann-alt b { color: var(--dim); }
+  .ann-alt .mt { color: #e6c98a; font-weight: 600; }
+  .ann-none { color: var(--dim); }
+  .ann-foot { font-size: 11.5px; color: var(--dim); margin-top: 6px; }
+  .ann-foot a, .ann-none a { color: var(--link); cursor: pointer; text-decoration: underline; }
+  @media (max-width: 700px) {
+    /* fixed height on phones: the panel must not make the trainer controls jump from move to move */
+    #ann-box { margin-left: 6px; margin-right: 6px; max-width: calc(100vw - 12px); height: 132px; max-height: none; }
+    /* keep the whole button row on one line on a phone (and never wider than the screen) */
+    #controls { gap: 6px; max-width: calc(100vw - 12px); }
+    #controls button { padding: 10px 11px; }
+    #btn-notes .lbl { display: none; }
+    /* notes take the place of the FEN row (and, while drilling, the move list) instead of pushing the trainer down */
+    #left.ann-on #fenrow { display: none; }
+    #left.ann-tr #movestrip { display: none; }
+  }
 </style>
 </head>
 <body>
 <div id="loading">Building position index&hellip;</div>
 <div id="app">
   <div id="left">
-    <div id="board-wrap"><div id="board"></div><div id="mat-top" class="matbadge"></div><div id="mat-bottom" class="matbadge"></div>
+    <div id="board-wrap"><div id="board"></div><div id="mat-top" class="matbadge"></div><div id="mat-bottom" class="matbadge"></div><svg id="ann-svg" viewBox="0 0 8 8"></svg>
       <div id="tr-overlay" style="display:none"><div id="tr-ov-card">
         <div id="tr-ov-icon">&#10003;</div>
         <div id="tr-ov-msg"></div>
@@ -243,8 +275,11 @@
       <button id="btn-end" title="End (End)">&#9654;|</button>
       <button id="btn-flip" class="primary" title="Flip board (F)">&#8645; Flip</button>
       <button id="btn-reset" title="Reset to start">Reset</button>
+      <button id="btn-notes" title="Show / hide the course's own notes and arrows for this position (A)">&#128172;<span class="lbl"> Notes</span></button>
       <button id="btn-return" style="display:none" title="Back to the position you were exploring before you opened a line (Backspace)">&#8617; Return</button>
     </div>
+    <div id="ann-box" style="display:none"></div>
+    <input type="file" id="ann-file" accept=".json,application/json" style="display:none">
     <div id="movestrip"></div>
     <div id="fenrow">
       <input id="fen" readonly value="">
@@ -2193,6 +2228,7 @@ function renderPosition() {
   }
   document.getElementById('fen').value = game.fen();
   updateMaterialBadges();
+  annRender();
 }
 
 // ---------- material count (+N badge on the leading side) ----------
@@ -2642,6 +2678,7 @@ function switchTab(t) {
   if (t === 'sections') renderSections();
   updateReturnBtn();
   trOnTabChange(t);
+  annRender();
 }
 
 // ---------- drag & drop + click ----------
@@ -2726,6 +2763,7 @@ document.addEventListener('keydown', function(e){
   else if (e.key === 'End') { goTo(moveStack.length); e.preventDefault(); }
   else if (e.key === 'Backspace' && activeTab === 'explorer') { popJump(); e.preventDefault(); }
   else if (e.key === 'f' || e.key === 'F') { flipped = !flipped; buildBoard(); renderPosition(); }
+  else if (e.key === 'a' || e.key === 'A') { if (e.target.tagName === 'BUTTON') return; annToggle(); e.preventDefault(); }
   else if ((e.key === 'Enter' || e.key === 'n' || e.key === 'N') && activeTab === 'trainer') {
     if (e.target.tagName === 'BUTTON') return;   // let focused buttons handle Enter themselves
     trNextFromReview(); e.preventDefault();
@@ -3135,6 +3173,7 @@ function trShowView(w) {
   document.getElementById('tr-picker').style.display = (w === 'picker') ? '' : 'none';
   document.getElementById('tr-sess').style.display = (w === 'sess') ? '' : 'none';
   document.getElementById('tr-summary').style.display = (w === 'summary') ? '' : 'none';
+  annRender();
 }
 function setStatus(kind, html, force) {
   // while the user is browsing back through played moves, trainer messages are parked
@@ -3315,6 +3354,7 @@ function trPlayLine(li) {
   var L = trSession.lines[li];
   var startPly = L.startPly || 0;
   play = { li: li, ply: startPly, missed: [], phase: 'line', rq: [], lock: false, browsing: null };
+  annLineOn = false;   // notes switched on mid-line never carry into the next line (no accidental hints)
   flipped = (L.side === 'b');
   buildBoard();
   game = new Chess(); moveStack = []; ptr = 0; selected = null;
@@ -3543,6 +3583,7 @@ function trEnterReview(kind) {
   play.lock = true;
   trSnapSave();
   trUpdateControls();
+  annRender();
   var good = (kind === 'perfect' || kind === 'clean' || kind === 'practice-clean');
   setStatus(good ? 'good' : '',
     trReviewMsg(kind) + ' <span style="font-weight:400;font-size:12px">Use ◀ ▶ to replay the moves, then hit Next.</span>');
@@ -3838,6 +3879,209 @@ document.getElementById('tr-new').onclick = function(){
   trRenderPicker();
 };
 
+// ---------- course notes (annotations) ----------
+// The courses' own annotation text is licensed material, so it is NOT part of this page or
+// its repo. Each device imports a private notes file once (Notes > Import); it is kept in
+// IndexedDB. File format "cce-notes" v1:
+//   { format, version, courses: { <course id>: { name, sets: { <set key>: { title, notes: { <path>: note } } } } } }
+//   set key = a variation id, or the trailing number of the line's link (lesson number), or '*'
+//   path    = the SAN moves up to and including the annotated move, joined by spaces
+//   note    = { t text, g glyph, e evaluation, a arrows "Gd1h5,..", s squares "Rf7,..",
+//               x [alternatives to this move, as movetext], c continuation past the line, as movetext }
+var ANN = { courses: {} };
+var annPref = (function(){ try { return JSON.parse(localStorage.getItem('cce_notes_v1')) || {}; } catch(e) { return {}; } })();
+var annLineOn = false;      // switched on during a line: lasts until the next line starts
+var annMsg = '', annMsgAt = '';   // one-off status line (import result); cleared when the position changes
+function annSay(m) { annMsg = m; annMsgAt = moveStack.slice(0, ptr).join(' '); }
+var annAskRemove = false;
+function annSavePref() { try { localStorage.setItem('cce_notes_v1', JSON.stringify(annPref)); } catch(e) {} }
+function annIdb(mode, fn, done) {
+  try {
+    var rq = indexedDB.open('cce_notes', 1);
+    rq.onupgradeneeded = function(){ rq.result.createObjectStore('kv'); };
+    rq.onsuccess = function(){
+      var db = rq.result, tx = db.transaction('kv', mode), r = fn(tx.objectStore('kv'));
+      tx.oncomplete = function(){ db.close(); done(r ? r.result : undefined, false); };
+      tx.onerror = tx.onabort = function(){ db.close(); done(undefined, true); };
+    };
+    rq.onerror = function(){ done(undefined, true); };
+  } catch(e) { done(undefined, true); }
+}
+function annLoad() {
+  annIdb('readonly', function(s){ return s.get('notes'); }, function(v){ if (v && v.courses) { ANN = v; annRender(); } });
+}
+function annStore(cb) { annIdb('readwrite', function(s){ return s.put(ANN, 'notes'); }, function(_, err){ cb(!err); }); }
+function annImportText(txt, cb) {
+  var d; try { d = JSON.parse(txt); } catch(e) { d = null; }
+  if (!d || d.format !== 'cce-notes' || !d.courses) {
+    annSay('That file is not a notes file for this app.'); annRender(); if (cb) cb(false); return;
+  }
+  var names = [];
+  Object.keys(d.courses).forEach(function(id){
+    if (d.courses[id] && d.courses[id].sets) { ANN.courses[id] = d.courses[id]; names.push(d.courses[id].name || id); }
+  });
+  annStore(function(ok){
+    annSay((ok ? 'Notes loaded for ' : 'Notes loaded for this visit only (this browser would not save them): ') + names.join(', ') + '.');
+    annRender(); if (cb) cb(ok);
+  });
+}
+function annSetFor(c, v) {
+  var course = DB.courses[c], a = ANN.courses[course.id];
+  if (!a || !a.sets) return null;
+  var vv = course.variations[v];
+  if (a.sets[vv.id]) return { key: vv.id, set: a.sets[vv.id] };
+  var m = vv.link && /_(\d+)$/.exec(vv.link);
+  if (m && a.sets[m[1]]) return { key: m[1], set: a.sets[m[1]] };
+  return a.sets['*'] ? { key: '*', set: a.sets['*'] } : null;
+}
+function annTrainerLine() {
+  return (activeTab === 'trainer' && trSession && !trSession.done && play) ? trSession.lines[play.li] : null;
+}
+// Drilling: notes are OFF unless switched on for this line. At the end of a line (review) they
+// follow a sticky preference, so "always show me the plan when the line is done" is one tap, once.
+function annVisible() {
+  if (annTrainerLine()) return play.review ? !!(annPref.review || annLineOn) : annLineOn;
+  return !!annPref.explore;
+}
+function annToggle() {
+  var on = !annVisible();
+  if (annTrainerLine()) { annLineOn = on; if (play.review) { annPref.review = on; annSavePref(); } }
+  else { annPref.explore = on; annSavePref(); }
+  annMsg = ''; annAskRemove = false;
+  annRender();
+}
+function annHasText(n) { return !!(n && (n.t || n.c || (n.x && n.x.length))); }
+// Notes for the position on the board. Trainer: the line being drilled (last move + the one
+// before it). Elsewhere: every annotated lesson that reaches this position.
+function annCollect() {
+  var L = annTrainerLine(), out = [], path = moveStack.slice(0, ptr), key = path.join(' ');
+  if (L) {
+    var s = annSetFor(L.c, L.v);
+    if (s) out.push({ src: '', cur: s.set.notes[key] || null,
+                      prev: ptr > 0 ? (s.set.notes[path.slice(0, ptr - 1).join(' ')] || null) : null });
+    return { loaded: !!ANN.courses[DB.courses[L.c].id], course: DB.courses[L.c].name, list: out };
+  }
+  var seen = {}, more = 0, ms = (ptr === 0 || posIndex) ? currentMatches() : [];
+  for (var i = 0; i < ms.length; i++) {
+    var c = ms[i][0], v = ms[i][1], ply = ms[i][2];
+    if (!ANN.courses[DB.courses[c].id]) continue;
+    var st = annSetFor(c, v);
+    if (!st) continue;
+    var k = DB.courses[c].variations[v].moves.slice(0, ply).join(' '), id = c + '|' + st.key + '|' + k;
+    if (seen[id]) continue;
+    seen[id] = 1;
+    var n = st.set.notes[k];
+    if (!n) continue;
+    if (out.length >= 6) { if (annHasText(n)) more++; continue; }
+    if (annHasText(n) || !out.length) out.push({ src: st.set.title || '', cur: n, prev: null });
+  }
+  out.sort(function(a, b){ return (annHasText(b.cur) ? 1 : 0) - (annHasText(a.cur) ? 1 : 0); });
+  return { loaded: Object.keys(ANN.courses).length > 0, course: '', list: out, more: more };
+}
+function annMovetext(s) {   // PGN movetext: moves highlighted, {comments} as prose
+  return '<span class="mt">' + escapeHtml(s).replace(/\{([^}]*)\}/g, '</span>$1<span class="mt">') + '</span>';
+}
+function annItemHtml(label, n, cls) {
+  var h = '<div class="ann-item' + (cls ? ' ' + cls : '') + '">';
+  if (label) h += '<span class="ann-mv">' + escapeHtml(label + (n.g || '')) + '</span>';
+  if (n.e) h += '<span class="ann-ev">' + escapeHtml(n.e) + '</span>';
+  if (n.t) h += '<span>' + escapeHtml(n.t) + '</span>';
+  else if (!annHasText(n) && (n.a || n.s)) h += '<span class="ann-none">arrows on the board</span>';
+  (n.x || []).forEach(function(x){ h += '<div class="ann-alt"><b>Instead:</b> ' + annMovetext(x) + '</div>'; });
+  if (n.c) h += '<div class="ann-alt"><b>The course goes on:</b> ' + annMovetext(n.c) + '</div>';
+  return h + '</div>';
+}
+var ANN_COL = { G: '#15a34a', R: '#e0443a', Y: '#e8b923', B: '#2f8fe0' };
+function annXY(sq) {
+  var f = sq.charCodeAt(0) - 97, r = +sq.charAt(1) - 1;
+  return flipped ? [7 - f + 0.5, r + 0.5] : [f + 0.5, 7 - r + 0.5];
+}
+function annDraw(n) {
+  var svg = document.getElementById('ann-svg'), h = '';
+  if (n) {
+    (n.s ? n.s.split(',') : []).forEach(function(x){
+      if (!/^[A-Z][a-h][1-8]$/.test(x)) return;
+      var p = annXY(x.slice(1)), col = ANN_COL[x.charAt(0)] || ANN_COL.G;
+      h += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="0.43" fill="none" stroke="' + col + '" stroke-width="0.08" opacity="0.9"/>';
+    });
+    (n.a ? n.a.split(',') : []).forEach(function(x){
+      if (!/^[A-Z][a-h][1-8][a-h][1-8]$/.test(x)) return;
+      var a = annXY(x.slice(1, 3)), b = annXY(x.slice(3, 5)), col = ANN_COL[x.charAt(0)] || ANN_COL.G;
+      var dx = b[0] - a[0], dy = b[1] - a[1], len = Math.sqrt(dx * dx + dy * dy);
+      if (!len) return;
+      var ux = dx / len, uy = dy / len, hl = 0.36, hw = 0.2;
+      var sx = a[0] + ux * 0.22, sy = a[1] + uy * 0.22, tx = b[0] - ux * 0.1, ty = b[1] - uy * 0.1;
+      var bx = tx - ux * hl, by = ty - uy * hl;
+      h += '<g opacity="0.8" fill="' + col + '" stroke="' + col + '">' +
+        '<line x1="' + sx + '" y1="' + sy + '" x2="' + bx + '" y2="' + by + '" stroke-width="0.15" stroke-linecap="round"/>' +
+        '<polygon stroke="none" points="' + tx + ',' + ty + ' ' + (bx - uy * hw) + ',' + (by + ux * hw) + ' ' + (bx + uy * hw) + ',' + (by - ux * hw) + '"/></g>';
+    });
+  }
+  svg.innerHTML = h;
+  svg.style.display = h ? 'block' : 'none';
+}
+function annRender() {
+  var btn = document.getElementById('btn-notes'), box = document.getElementById('ann-box');
+  if (!btn || !box) return;
+  var on = annVisible(), info = annCollect(), leftEl = document.getElementById('left');
+  leftEl.classList.toggle('ann-on', on);
+  leftEl.classList.toggle('ann-tr', on && !!annTrainerLine());
+  var first = info.list[0] || null;
+  var dot = !on && info.list.some(function(e){ return annHasText(e.cur); });
+  btn.className = on ? 'on' : '';
+  btn.innerHTML = '&#128172;<span class="lbl"> Notes</span>' + (dot ? '<span class="nd"></span>' : '');
+  if (!on) { box.style.display = 'none'; annDraw(null); return; }
+  var h = '', inTrainer = !!annTrainerLine();
+  if (annMsg && annMsgAt !== moveStack.slice(0, ptr).join(' ')) annMsg = '';
+  if (annMsg) h += '<div class="ann-item"><b>' + escapeHtml(annMsg) + '</b></div>';
+  if (!info.loaded) {
+    h += '<div class="ann-none">' + (info.course ? 'No notes for <b>' + escapeHtml(info.course) + '</b> on this device.'
+        : 'No course notes on this device yet.') +
+      ' The notes are not part of the public app, so each device loads them once from your private notes file. ' +
+      '<a data-ann="import">Import notes file&hellip;</a></div>';
+  } else {
+    var shown = 0;
+    info.list.forEach(function(e){
+      if (e.prev && annHasText(e.prev)) { h += annItemHtml(fmtPly(ptr - 2, moveStack[ptr - 2]), e.prev, 'prev'); shown++; }
+      if (e.cur && (annHasText(e.cur) || e.cur.a || e.cur.s || e.cur.e)) {
+        if (e.src) h += '<span class="ann-src">' + escapeHtml(e.src) + '</span>';
+        h += annItemHtml(ptr > 0 ? fmtPly(ptr - 1, moveStack[ptr - 1]) : '', e.cur, ''); shown++;
+      }
+    });
+    if (info.more) h += '<div class="ann-none">+' + info.more + ' more lesson' + (info.more === 1 ? '' : 's') + ' with a note here.</div>';
+    if (!shown) h += '<div class="ann-none">' + (inTrainer ? 'No note on the last two moves.' : 'No note for this position.') +
+      ' &#9664; &#9654; step through the moves to read the others.</div>';
+    if (!inTrainer) h += '<div class="ann-foot">' + (annAskRemove
+        ? 'Remove all notes from this device? <a data-ann="remove-yes">Yes, remove</a> &middot; <a data-ann="remove-no">No</a>'
+        : '<a data-ann="import">Import notes file&hellip;</a> &middot; <a data-ann="remove">Remove notes</a>') + '</div>';
+  }
+  box.innerHTML = h;
+  box.style.display = '';
+  box.scrollTop = 0;
+  annDraw(info.loaded && first ? first.cur : null);
+}
+document.getElementById('btn-notes').onclick = annToggle;
+document.getElementById('ann-box').addEventListener('click', function(e){
+  var act = e.target && e.target.getAttribute && e.target.getAttribute('data-ann');
+  if (!act) return;
+  if (act === 'import') document.getElementById('ann-file').click();
+  else if (act === 'remove') { annAskRemove = true; annRender(); }
+  else if (act === 'remove-no') { annAskRemove = false; annRender(); }
+  else if (act === 'remove-yes') {
+    ANN = { courses: {} }; annAskRemove = false;
+    annStore(function(){ annSay('Notes removed from this device.'); annRender(); });
+  }
+});
+document.getElementById('ann-file').onchange = function(e){
+  var f = e.target.files && e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  var rd = new FileReader();
+  rd.onload = function(){ annImportText(String(rd.result)); };
+  rd.readAsText(f);
+};
+annLoad();
+
 // ---------- init ----------
 var cl = document.getElementById('courseline');
 cl.textContent = DB.courses.map(function(c){ return c.name + ' (' + c.variations.length + ' sections)'; }).join(' · ');
@@ -3870,6 +4114,8 @@ window.CCE = {
   matches: function(){ return currentMatches(); },
   fen: function(){ return game.fen(); },
   db: DB,
+  notes: { toggle: annToggle, visible: function(){ return annVisible(); }, importText: annImportText,
+           data: function(){ return ANN; }, collect: function(){ return annCollect(); } },
   tr: {
     state: function(){ return { session: trSession, play: play }; },
     filter: function(){ return trPosFilter; },

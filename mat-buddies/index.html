@@ -103,10 +103,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 </div>
 <script>
 (function () {
-  // Taps are published to a public relay (ntfy.sh) and replayed by every phone.
-  // A GitHub Action folds them into state.json every few minutes for safekeeping.
-  const TOPIC = "https://ntfy.sh/mat-buddies-ch7q4xk2m9";
-  const STATE = "https://raw.githubusercontent.com/cory-harelson/chess-trainer/main/mat-buddies/state.json";
+  // Saves go to a small Cloudflare service; GitHub keeps a backup copy.
+  const API = "https://mat-buddies.__CF_SUBDOMAIN__.workers.dev";
   const DEFAULT_ROSTER = [{ id: "max", name: "Max" }, { id: "moose", name: "Moose" }, { id: "jacob", name: "Jacob" }];
   const DAYS = [["mon","Monday"],["tue","Tuesday"],["wed","Wednesday"],["thu","Thursday"],["fri","Friday"],["sat","Saturday"]];
   const HS_DAYS = new Set(["mon", "wed", "fri"]);
@@ -123,10 +121,9 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   const thisMonday = mondayFor(new Date());
   let monday = new Date(thisMonday);
 
-  let base = { roster: DEFAULT_ROSTER.slice(), weeks: {}, lastTime: 0, seen: [] };
-  let events = [];            // relay messages after base
-  let local = [];             // my taps not yet seen on the relay
-  let baseAt = 0, loadedOnce = false, polling = false;
+  let base = { roster: DEFAULT_ROSTER.slice(), weeks: {} };
+  let local = [];             // my taps still on their way to the save service
+  let loadedOnce = false, polling = false, pending = 0;
 
   function applyEvent(st, e) {
     if (!e || typeof e !== "object") return;
@@ -144,7 +141,6 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   }
   function current() {
     const st = JSON.parse(JSON.stringify(base));
-    events.forEach((m) => applyEvent(st, m.e));
     local.forEach((e) => applyEvent(st, e));
     return st;
   }
@@ -206,54 +202,38 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   }
 
   async function send(e) {
-    e.n = Math.random().toString(36).slice(2, 10);
     local.push(e);
     render();
     statusEl.textContent = "Saving…";
+    pending++;
     try {
-      const r = await fetch(TOPIC, { method: "POST", body: JSON.stringify(e) });
-      if (!r.ok) throw new Error(r.status);
+      const r = await fetch(API + "/event", { method: "POST", body: JSON.stringify(e) });
+      const j = await r.json().catch(() => null);
+      if (!r.ok || !j || !j.roster) throw new Error(r.status);
+      base = j;
       statusEl.textContent = "Saved.";
       return true;
     } catch (err) {
-      local = local.filter((x) => x !== e);
-      render();
       statusEl.textContent = "That didn't save. Check your signal and try again.";
       return false;
+    } finally {
+      local = local.filter((x) => x !== e);
+      pending--;
+      render();
     }
   }
 
-  async function loadBase() {
-    const r = await fetch(STATE + "?t=" + Date.now(), { cache: "no-store" });
-    if (!r.ok) throw new Error("state " + r.status);
-    const j = await r.json();
-    if (!Array.isArray(j.roster) || !j.roster.length) j.roster = DEFAULT_ROSTER.slice();
-    if (!j.weeks || typeof j.weeks !== "object") j.weeks = {};
-    j.seen = Array.isArray(j.seen) ? j.seen : [];
-    j.lastTime = +j.lastTime || 0;
-    base = j; baseAt = Date.now();
-  }
   async function poll() {
-    if (polling) return;
+    if (polling || pending) return;
     polling = true;
     try {
-      if (!loadedOnce || Date.now() - baseAt > 5 * 60 * 1000) await loadBase();
-      const since = base.lastTime ? String(Math.max(0, base.lastTime - 1)) : "12h";
-      const r = await fetch(TOPIC + "/json?poll=1&since=" + since, { cache: "no-store" });
-      if (!r.ok) throw new Error("relay " + r.status);
-      const txt = await r.text();
-      const seen = new Set(base.seen);
-      const next = [];
-      txt.split("\n").forEach((line) => {
-        if (!line.trim()) return;
-        let m; try { m = JSON.parse(line); } catch (_) { return; }
-        if (m.event !== "message" || seen.has(m.id) || m.time < base.lastTime) return;
-        let e; try { e = JSON.parse(m.message); } catch (_) { return; }
-        next.push({ id: m.id, time: m.time, e });
-      });
-      events = next;
-      const got = new Set(next.map((m) => m.e && m.e.n));
-      local = local.filter((e) => !got.has(e.n));
+      const r = await fetch(API + "/state", { cache: "no-store" });
+      if (!r.ok) throw new Error(r.status);
+      const j = await r.json();
+      if (pending) return;
+      if (!Array.isArray(j.roster) || !j.roster.length) j.roster = DEFAULT_ROSTER.slice();
+      if (!j.weeks || typeof j.weeks !== "object") j.weeks = {};
+      base = j;
       render();
       if (!loadedOnce || /Loading|reach/.test(statusEl.textContent)) statusEl.textContent = "";
       loadedOnce = true;

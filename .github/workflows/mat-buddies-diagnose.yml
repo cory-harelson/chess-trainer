@@ -19,12 +19,11 @@ jobs:
         if: always()
         run: |
           mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i --no-audit --no-fund playwright@1.49.1 2>&1 | tail -3
-          npx playwright install --with-deps chromium webkit 2>&1 | tail -3
           cat > t.js <<'JS'
           const pw = require('playwright');
           (async () => {
             for (const [name, type, dev] of [['iPhone Safari', pw.webkit, pw.devices['iPhone 13']], ['Android Chrome', pw.chromium, pw.devices['Pixel 5']]]) {
-              const br = await type.launch(); const ctx = await br.newContext({ ...dev }); const p = await ctx.newPage();
+              const br = await pw.chromium.launch({ channel: 'chrome' }); const ctx = await br.newContext({ ...dev }); const p = await ctx.newPage();
               const log = [];
               p.on('console', m => { if (['error','warning'].includes(m.type())) log.push('console ' + m.type() + ': ' + m.text()); });
               p.on('pageerror', e => log.push('pageerror: ' + e.message));

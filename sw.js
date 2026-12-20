@@ -23,6 +23,11 @@ self.addEventListener('activate', function (e) {
 
 self.addEventListener('fetch', function (e) {
   if (e.request.method !== 'GET') return;
+  // Only handle the chess app's own files. Other sites (relay, GitHub data) and
+  // other pages on this address (like /mat-buddies/) go straight to the network.
+  var url = new URL(e.request.url);
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.indexOf('/mat-buddies') !== -1) return;
   e.respondWith(
     fetch(e.request)
       .then(function (r) {

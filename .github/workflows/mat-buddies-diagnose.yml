@@ -14,8 +14,9 @@ jobs:
           O='Origin: https://cory-harelson.github.io'
           echo "--- state.json"; curl -sS -o /dev/null -w 'HTTP %{http_code} %{size_download}b\n' -H "$O" https://raw.githubusercontent.com/cory-harelson/chess-trainer/main/mat-buddies/state.json
           echo "--- relay poll"; curl -sS -D - -o poll.txt -H "$O" "https://ntfy.sh/mat-buddies-ch7q4xk2m9/json?poll=1&since=12h" | grep -i -E '^HTTP|access-control|retry|x-ratelimit' ; wc -l poll.txt; head -c 400 poll.txt; echo
-          echo "--- relay publish (test topic)"; curl -sS -o /dev/null -w 'HTTP %{http_code}\n' -H "$O" -d test https://ntfy.sh/mat-buddies-diag-$RANDOM
+          echo "--- relay publish (test topic)"; curl -sS -w '\nHTTP %{http_code}\n' -H "$O" -d test https://ntfy.sh/mat-buddies-diag-$RANDOM || true
       - name: Load the live page in real browsers
+        if: always()
         run: |
           npm i -s playwright@1.49.1 >/dev/null 2>&1
           npx -y playwright@1.49.1 install --with-deps chromium webkit >/dev/null 2>&1

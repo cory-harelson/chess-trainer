@@ -1,8 +1,5 @@
 name: Mat Buddies diagnose
-on:
-  workflow_dispatch:
-  push:
-    branches: [fix-access]
+on: workflow_dispatch
 permissions:
   contents: read
 jobs:

@@ -18,8 +18,8 @@ jobs:
       - name: Load the live page in real browsers
         if: always()
         run: |
-          npm i -s playwright@1.49.1 >/dev/null 2>&1
-          npx -y playwright@1.49.1 install --with-deps chromium webkit >/dev/null 2>&1
+          mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i --no-audit --no-fund playwright@1.49.1 2>&1 | tail -3
+          npx playwright install --with-deps chromium webkit 2>&1 | tail -3
           cat > t.js <<'JS'
           const pw = require('playwright');
           (async () => {
@@ -35,7 +35,7 @@ jobs:
               await p.waitForTimeout(6000);
               const info = await p.evaluate(() => ({ title: document.title, status: (document.getElementById('status')||{}).textContent, days: document.querySelectorAll('.day').length, kids: [...new Set([...document.querySelectorAll('.kidname')].map(e=>e.textContent))], week: (document.getElementById('weeklabel')||{}).textContent, verdicts: [...document.querySelectorAll('.verdict')].map(e=>e.textContent) })).catch(e => ({ err: e.message }));
               console.log('=== ' + name + ' HTTP ' + st); console.log(JSON.stringify(info, null, 1)); console.log(log.join('\n') || '(no errors)');
-              await p.screenshot({ path: name.replace(/ /g,'_') + '.png', fullPage: false });
+              await p.screenshot({ path: process.env.GITHUB_WORKSPACE + '/' + name.replace(/ /g,'_') + '.png', fullPage: false });
               await br.close();
             }
           })();

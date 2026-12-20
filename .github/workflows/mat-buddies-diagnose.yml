@@ -1,0 +1,41 @@
+name: Mat Buddies diagnose
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Relay and data checks
+        run: |
+          O='Origin: https://cory-harelson.github.io'
+          echo "--- state.json"; curl -sS -o /dev/null -w 'HTTP %{http_code} %{size_download}b\n' -H "$O" https://raw.githubusercontent.com/cory-harelson/chess-trainer/main/mat-buddies/state.json
+          echo "--- relay poll"; curl -sS -D - -o poll.txt -H "$O" "https://ntfy.sh/mat-buddies-ch7q4xk2m9/json?poll=1&since=12h" | grep -i -E '^HTTP|access-control|retry|x-ratelimit' ; wc -l poll.txt; head -c 400 poll.txt; echo
+          echo "--- relay publish (test topic)"; curl -sS -o /dev/null -w 'HTTP %{http_code}\n' -H "$O" -d test https://ntfy.sh/mat-buddies-diag-$RANDOM
+      - name: Load the live page in real browsers
+        run: |
+          npm i -s playwright@1.49.1 >/dev/null 2>&1
+          npx -y playwright@1.49.1 install --with-deps chromium webkit >/dev/null 2>&1
+          cat > t.js <<'JS'
+          const pw = require('playwright');
+          (async () => {
+            for (const [name, type, dev] of [['iPhone Safari', pw.webkit, pw.devices['iPhone 13']], ['Android Chrome', pw.chromium, pw.devices['Pixel 5']]]) {
+              const br = await type.launch(); const ctx = await br.newContext({ ...dev }); const p = await ctx.newPage();
+              const log = [];
+              p.on('console', m => { if (['error','warning'].includes(m.type())) log.push('console ' + m.type() + ': ' + m.text()); });
+              p.on('pageerror', e => log.push('pageerror: ' + e.message));
+              p.on('requestfailed', r => log.push('failed: ' + r.url() + ' ' + (r.failure() && r.failure().errorText)));
+              p.on('response', r => { if (r.status() >= 400) log.push('HTTP ' + r.status() + ' ' + r.url()); });
+              let st = 'n/a';
+              try { const resp = await p.goto('https://cory-harelson.github.io/chess-trainer/mat-buddies/', { waitUntil: 'load', timeout: 30000 }); st = resp && resp.status(); } catch (e) { log.push('goto: ' + e.message); }
+              await p.waitForTimeout(6000);
+              const info = await p.evaluate(() => ({ title: document.title, status: (document.getElementById('status')||{}).textContent, days: document.querySelectorAll('.day').length, kids: [...new Set([...document.querySelectorAll('.kidname')].map(e=>e.textContent))], week: (document.getElementById('weeklabel')||{}).textContent, verdicts: [...document.querySelectorAll('.verdict')].map(e=>e.textContent) })).catch(e => ({ err: e.message }));
+              console.log('=== ' + name + ' HTTP ' + st); console.log(JSON.stringify(info, null, 1)); console.log(log.join('\n') || '(no errors)');
+              await p.screenshot({ path: name.replace(/ /g,'_') + '.png', fullPage: false });
+              await br.close();
+            }
+          })();
+          JS
+          node t.js
+      - uses: actions/upload-artifact@v4
+        with: { name: screenshots, path: '*.png' }

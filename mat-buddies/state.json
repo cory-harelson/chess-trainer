@@ -329,7 +329,7 @@
      "a": false
     },
     "tue": {
-     "a": false,
+     "a": true,
      "x": false,
      "k": true
     },
@@ -352,6 +352,37 @@
      "k": true,
      "x": false,
      "h": true
+    }
+   },
+   "moose": {
+    "mon": {
+     "k": true,
+     "x": false
+    },
+    "tue": {
+     "k": true,
+     "x": false
+    },
+    "wed": {
+     "k": true,
+     "x": false,
+     "h": true
+    }
+   }
+  },
+  "2026-12-28": {
+   "max": {
+    "mon": {
+     "x": true,
+     "k": false,
+     "a": false,
+     "h": false
+    },
+    "tue": {
+     "x": true,
+     "k": false,
+     "a": false,
+     "h": false
     }
    }
   }

@@ -6,12 +6,16 @@ jobs:
   diagnose:
     runs-on: ubuntu-latest
     steps:
-      - name: Relay and data checks
+      - uses: actions/checkout@v4
+      - name: Save service and backup checks
         run: |
           O='Origin: https://cory-harelson.github.io'
-          echo "--- state.json"; curl -sS -o /dev/null -w 'HTTP %{http_code} %{size_download}b\n' -H "$O" https://raw.githubusercontent.com/cory-harelson/chess-trainer/main/mat-buddies/state.json
-          echo "--- relay poll"; curl -sS -D - -o poll.txt -H "$O" "https://ntfy.sh/mat-buddies-ch7q4xk2m9/json?poll=1&since=12h" | grep -i -E '^HTTP|access-control|retry|x-ratelimit' ; wc -l poll.txt; head -c 400 poll.txt; echo
-          echo "--- relay publish (test topic)"; curl -sS -w '\nHTTP %{http_code}\n' -H "$O" -d test https://ntfy.sh/mat-buddies-diag-$RANDOM || true
+          API=$(grep -o 'https://mat-buddies[^"]*workers.dev' mat-buddies/index.html || true)
+          echo "save service: $API"
+          for i in 1 2 3 4 5 6; do c=$(curl -s -o state.txt -w '%{http_code}' -H "$O" "$API/state"); echo "GET /state HTTP $c"; [ "$c" = 200 ] && break; sleep 20; done
+          head -c 300 state.txt; echo
+          curl -sS -D - -o /dev/null -H "$O" "$API/state" | grep -i access-control-allow-origin
+          echo "--- backup copy"; curl -sS -o /dev/null -w 'HTTP %{http_code}\n' https://raw.githubusercontent.com/cory-harelson/chess-trainer/main/mat-buddies/state.json
       - name: Load the live page in real browsers
         if: always()
         run: |
@@ -19,7 +23,7 @@ jobs:
           cat > t.js <<'JS'
           const pw = require('playwright');
           (async () => {
-            for (const [name, type, dev] of [['iPhone Safari', pw.webkit, pw.devices['iPhone 13']], ['Android Chrome', pw.chromium, pw.devices['Pixel 5']]]) {
+            for (const [name, type, dev] of [['iPhone', pw.webkit, pw.devices['iPhone 13']]]) {
               const br = await pw.chromium.launch({ channel: 'chrome' }); const ctx = await br.newContext({ ...dev }); const p = await ctx.newPage();
               const log = [];
               p.on('console', m => { if (['error','warning'].includes(m.type())) log.push('console ' + m.type() + ': ' + m.text()); });
@@ -30,6 +34,19 @@ jobs:
               try { const resp = await p.goto('https://cory-harelson.github.io/chess-trainer/mat-buddies/', { waitUntil: 'load', timeout: 30000 }); st = resp && resp.status(); } catch (e) { log.push('goto: ' + e.message); }
               await p.waitForTimeout(6000);
               const info = await p.evaluate(() => ({ title: document.title, status: (document.getElementById('status')||{}).textContent, days: document.querySelectorAll('.day').length, kids: [...new Set([...document.querySelectorAll('.kidname')].map(e=>e.textContent))], week: (document.getElementById('weeklabel')||{}).textContent, verdicts: [...document.querySelectorAll('.verdict')].map(e=>e.textContent) })).catch(e => ({ err: e.message }));
+              let tap = 'n/a';
+              try {
+                const btn = p.locator('[aria-label="Max, Saturday, not going"]');
+                const before = await btn.getAttribute('aria-pressed');
+                await btn.click(); await p.waitForTimeout(2500);
+                const saved = await p.$eval('#status', e => e.textContent);
+                const p2 = await (await br.newContext({ ...dev })).newPage(); await p2.goto('https://cory-harelson.github.io/chess-trainer/mat-buddies/?t=' + Date.now()); await p2.waitForTimeout(4000);
+                const seenElsewhere = await p2.locator('[aria-label="Max, Saturday, not going"]').getAttribute('aria-pressed');
+                await btn.click(); await p.waitForTimeout(2500);
+                const undone = await p.$eval('#status', e => e.textContent);
+                tap = 'before=' + before + ' | after tap status="' + saved + '" | other phone sees pressed=' + seenElsewhere + ' | undo status="' + undone + '"';
+              } catch (e) { tap = 'tap test error: ' + e.message; }
+              log.push('TAP TEST: ' + tap);
               console.log('=== ' + name + ' HTTP ' + st); console.log(JSON.stringify(info, null, 1)); console.log(log.join('\n') || '(no errors)');
               await p.screenshot({ path: process.env.GITHUB_WORKSPACE + '/' + name.replace(/ /g,'_') + '.png', fullPage: false });
               await br.close();

@@ -36,10 +36,10 @@ Fetch it directly:
 
 ---
 
-## CURRENT STATE — 2026-12-11 (rev 24)
+## CURRENT STATE — 2026-12-22 (rev 25)
 
 - Live: https://cory-harelson.github.io/chess-trainer/
-- HEAD: `<this commit>` · `index.html` = 1,833,168 bytes (sha256 31df762a…)
+- HEAD: `<this commit>` · `index.html` = 1,848,800 bytes (sha256 416e68bd…)
 - Validation: 4,151 non-partial lines replayed strictly through the embedded chess.js —
   0 illegal moves, 0 non-canonical SANs; 4,183 chapterId refs, all resolving; 32 partials;
   0 duplicate variation ids across courses. Custom-course invariants unchanged from rev 16
@@ -66,6 +66,10 @@ Fetch it directly:
 | The New Jobava London System (GM Simon Williams, Ginger GM; WHITE; `site:"gingergm"`) | 443 | explicit (36 = 20 course chapters + 16 `group:"Alternatives"` chapters); 374 trainable (254 main + 120 `| Alternative …`, all 120 in the Alternatives group since rev 20) + 69 info |
 
 **Features present in `index.html`:**
+
+- **Free moves in review + Stockfish (rev 25):** after a drill, `Review moves` lets the pieces move
+  (`trReviewMove()`, never scored) with `↩ Return` to the line. `#eng-box` = Stockfish from `engine/`,
+  off by default, only on This Position and in review (`engVisible()`), never during a drill
 
 - **Course notes (rev 23): `💬 Notes` toggle (key A) + `#ann-box` panel + `#ann-svg` board arrows.
   The annotation TEXT IS NOT IN THIS REPO AND MUST NEVER BE** (licensed course material, public
@@ -105,6 +109,43 @@ Fetch it directly:
   line from the matches panel or All Sections (jumpStack snapshots, explorer tab only)
 
 ## CHANGE LOG (newest first)
+
+### 2026-12-22 (rev 25) — Free moves in review, and Stockfish in review + This Position
+
+**Cory's ask:** after a drill, "Review moves" only stepped back and forward. Be able to move the
+pieces there ("what if this, what if that"), with a Return button back to the position on the line;
+if it's easy, a chess engine there and on This Position, without making the site slow.
+
+**Free moves in review (code in `index.html`; `COURSES_DB` and chess.js byte-identical to rev 24):**
+- `tryMove()` / `playSan()` hand over to `trReviewMove()` when `play.review`. `play.line` = the line's
+  own SANs (set by `trReviewBoard()`); `play.branch = {at}` while tried moves are on the board, and
+  `moveStack` = the line up to ply `at` + the tried moves (orange in the move strip).
+- ◀ ▶ walk through the tried moves. A different move from an EARLIER position on the line moves the
+  branch point there. Playing the line's own move rejoins the line.
+- `↩ Return` (same button as the explorer's; Backspace too): `goReturn()` picks `trReturnToLine()` or
+  `popJump()`. It restores the whole line at exactly ply `at`. On phones the row stays one line.
+- **Never scored:** `trUserMove()` is still the only scoring path and never runs in review.
+- Course notes are hidden while off the line: ply-keyed notes would describe the wrong position.
+
+**Engine (`engine/`, GPL-3, see `engine/README.md`):** Stockfish 19 lite single-threaded in a Web
+Worker, 3 lines, stops at depth 20 or 6 s. Rating is always from White's side; a tap on a top move plays it.
+- `engVisible()` is the ONE gate: the This Position tab, or a finished line in review with the overlay
+  closed. **Never while a line is being drilled. Keep it that way.**
+- Off by default; the choice is kept (`cce_engine_v1`). Nothing in `engine/` is requested until it is
+  on, and when left on from an earlier visit it waits for the first move. It stops when out of view or
+  the tab is hidden, and the worker is dropped after a minute unused.
+- `sw.js`: `/engine/` files are cache-first after first use (one download, works offline), and are not in
+  `ASSETS`. **Upgrade = new file names**, or devices keep the old engine.
+- Gotcha: when time runs out Stockfish ends on an unfinished depth whose first line may be only a
+  `lowerbound`/`upperbound`; `engLine()` shows a depth only once all its lines are in.
+
+**Checks:** base = live raw rev 24 by SHA-256; `node --check` clean; whole DB 8 courses, 4,151 lines, 0
+illegal, 0 non-canonical, 32 partials, 4,183 refs. Real browser at 1250, 375 and 360 px, a White and a
+Black course: engine absent during the drill, free moves by tap and by drag, en passant, castling,
+promotion, moving on a flipped board, Return, session + stats unchanged after all of it, notes panel,
+back gesture.First-load transfer 337 KB before, 342 KB
+after, no engine file requested; time to ready the same within noise (dominated by `buildIndex()`).
+(Tested as a temporary `preview/` folder on Pages, PRs #7 and #8, removed in this commit.)
 
 ### 2026-12-11 (rev 24) — Notes for ALL courses: per-line sets, text table, explorer grouping (code only)
 

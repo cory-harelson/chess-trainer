@@ -251,6 +251,35 @@
     #left.ann-on #fenrow { display: none; }
     #left.ann-tr #movestrip { display: none; }
   }
+  /* ---------------- free moves in review + engine ---------------- */
+  #movestrip .mv.tried { color: #f0c987; font-style: italic; }
+  #movestrip .mv.tried.cur { background: #a8742c; color: #fff; }
+  #controls.branched #btn-reset { display: none; }
+  #controls.branched #btn-return { background: #a8742c; color: #fff; }
+  #eng-box { margin-top: 10px; background: var(--panel); border-radius: 6px; padding: 6px 10px 6px 6px;
+    font-size: 13.5px; max-width: var(--bw); }
+  #eng-head { display: flex; align-items: center; gap: 8px; min-height: 30px; }
+  #eng-btn { padding: 6px 10px; font-size: 13px; white-space: nowrap; flex: 0 0 auto; }
+  #eng-btn.on { background: #2c6f9c; color: #fff; box-shadow: inset 0 0 0 2px var(--link); }
+  #eng-score { font-weight: 800; font-size: 15px; border-radius: 5px; padding: 2px 8px; flex: 0 0 auto; }
+  #eng-score.w { background: #f1f0ee; color: #262421; }
+  #eng-score.b { background: #171614; color: #fff; box-shadow: inset 0 0 0 1px #6b6763; }
+  #eng-say { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #eng-depth { color: var(--dim); font-size: 11.5px; margin-left: auto; white-space: nowrap; flex: 0 0 auto; }
+  /* fixed height: the rows fill in without moving anything below them */
+  #eng-lines { height: 87px; margin-top: 5px; overflow: hidden; }
+  .eng-line { display: flex; align-items: center; gap: 7px; height: 29px; padding-left: 4px; white-space: nowrap; }
+  .eng-line .sc { font-weight: 800; font-size: 12px; width: 48px; text-align: right; flex: 0 0 auto; color: var(--dim); }
+  .eng-line .best { background: #4a4642; border-radius: 6px; padding: 3px 8px; font-weight: 800; cursor: pointer; flex: 0 0 auto; }
+  .eng-line .best:hover { background: var(--accent); color: #fff; }
+  .eng-line .pv { color: var(--dim); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; }
+  @media (max-width: 700px) {
+    #eng-box { margin-left: 6px; margin-right: 6px; max-width: calc(100vw - 12px); }
+    #left.eng-on #fenrow { display: none; }
+    /* the Return button joins the row without wrapping it (a second row would push the page down) */
+    #controls.branched button { padding: 10px 8px; }
+    #controls.branched #btn-flip .lbl { display: none; }
+  }
 </style>
 </head>
 <body>
@@ -261,7 +290,7 @@
       <div id="tr-overlay" style="display:none"><div id="tr-ov-card">
         <div id="tr-ov-icon">&#10003;</div>
         <div id="tr-ov-msg"></div>
-        <div id="tr-ov-sub">&#9664; &#9654; replay the moves before you continue</div>
+        <div id="tr-ov-sub">Review: step through with &#9664; &#9654;, or move the pieces to try ideas</div>
         <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
           <button id="tr-ov-next" class="primary">Next line &#9654;</button>
           <button id="tr-ov-gotit" title="The miss didn't matter (e.g. a harmless move-order swap) &mdash; score this run as correct so the line doesn't come back">&#10003; Count as correct</button>
@@ -275,10 +304,19 @@
       <button id="btn-back" title="Back (&#8592;)">&#9664;</button>
       <button id="btn-fwd" title="Forward (&#8594;)">&#9654;</button>
       <button id="btn-end" title="End (End)">&#9654;|</button>
-      <button id="btn-flip" class="primary" title="Flip board (F)">&#8645; Flip</button>
+      <button id="btn-flip" class="primary" title="Flip board (F)">&#8645;<span class="lbl"> Flip</span></button>
       <button id="btn-reset" title="Reset to start">Reset</button>
       <button id="btn-notes" title="Show / hide the course's own notes and arrows for this position (A)">&#128172;<span class="lbl"> Notes</span></button>
       <button id="btn-return" style="display:none" title="Back to the position you were exploring before you opened a line (Backspace)">&#8617; Return</button>
+    </div>
+    <div id="eng-box" style="display:none">
+      <div id="eng-head">
+        <button id="eng-btn">Engine</button>
+        <span id="eng-score" style="display:none"></span>
+        <span id="eng-say"></span>
+        <span id="eng-depth"></span>
+      </div>
+      <div id="eng-lines" style="display:none"></div>
     </div>
     <div id="ann-box" style="display:none"></div>
     <input type="file" id="ann-file" accept=".json,application/json" style="display:none">
@@ -2149,7 +2187,17 @@ function popJump() {
 }
 function updateReturnBtn() {
   var b = document.getElementById('btn-return');
-  if (b) b.style.display = (jumpStack.length && activeTab === 'explorer') ? '' : 'none';
+  if (!b) return;
+  var br = trBranched();   // review: moves of your own are on the board
+  b.style.display = (br || (jumpStack.length && activeTab === 'explorer')) ? '' : 'none';
+  b.title = br ? 'Back to the line, at the position you left it (Backspace)'
+               : 'Back to the position you were exploring before you opened a line (Backspace)';
+  document.getElementById('controls').classList.toggle('branched', br);
+}
+// Return button + Backspace: which of the two "Return"s applies is decided here
+function goReturn() {
+  if (trBranched()) trReturnToLine();
+  else if (activeTab === 'explorer') popJump();
 }
 
 // ---------- helpers ----------
@@ -2231,6 +2279,8 @@ function renderPosition() {
   document.getElementById('fen').value = game.fen();
   updateMaterialBadges();
   annRender();
+  updateReturnBtn();
+  engTouch();
 }
 
 // ---------- material count (+N badge on the leading side) ----------
@@ -2291,7 +2341,7 @@ function animMove(m, done, noAnim) {
 
 // ---------- moves ----------
 function tryMove(from, to, noAnim) {
-  if (trInputActive()) return trUserMove(from, to, noAnim);
+  if (trInputActive()) return play.review ? trReviewMove({from: from, to: to}, noAnim) : trUserMove(from, to, noAnim);
   var promo = null;
   var piece = game.get(from);
   if (piece && piece.type === 'p' && (to[1] === '8' || to[1] === '1')) promo = 'q';
@@ -2308,6 +2358,7 @@ function tryMove(from, to, noAnim) {
 }
 
 function playSan(san) {
+  if (trInputActive()) { if (play.review) trReviewMove(san); return; }
   var m = game.move(san);
   if (m) {
     moveStack = moveStack.slice(0, ptr);
@@ -2376,7 +2427,7 @@ function renderMoveStrip() {
       el.appendChild(num);
     }
     var mv = document.createElement('span');
-    mv.className = 'mv' + (i === ptr - 1 ? ' cur' : '');
+    mv.className = 'mv' + (i === ptr - 1 ? ' cur' : '') + (trBranched() && i >= play.branch.at ? ' tried' : '');
     mv.textContent = moveStack[i];
     (function(n){ mv.onclick = function(){ goTo(n); }; })(i + 1);
     el.appendChild(mv);
@@ -2678,9 +2729,10 @@ function switchTab(t) {
   document.getElementById('view-sections').style.display = (t === 'sections') ? '' : 'none';
   document.getElementById('view-trainer').style.display = (t === 'trainer') ? '' : 'none';
   if (t === 'sections') renderSections();
-  updateReturnBtn();
   trOnTabChange(t);
+  updateReturnBtn();
   annRender();
+  engTouch();
 }
 
 // ---------- drag & drop + click ----------
@@ -2746,7 +2798,7 @@ document.getElementById('btn-fwd').onclick = function(){ goTo(ptr + 1); };
 document.getElementById('btn-start').onclick = function(){ goTo(0); };
 document.getElementById('btn-end').onclick = function(){ goTo(moveStack.length); };
 document.getElementById('btn-reset').onclick = function(){ if (trInputActive()) return; moveStack = []; game = new Chess(); ptr = 0; afterChange(); };
-document.getElementById('btn-return').onclick = function(){ if (trInputActive()) return; popJump(); };
+document.getElementById('btn-return').onclick = goReturn;
 document.getElementById('btn-copyfen').onclick = function(){
   var f = document.getElementById('fen');
   f.select();
@@ -2763,7 +2815,7 @@ document.addEventListener('keydown', function(e){
   else if (e.key === 'ArrowRight') { goTo(ptr + 1); e.preventDefault(); }
   else if (e.key === 'Home') { goTo(0); e.preventDefault(); }
   else if (e.key === 'End') { goTo(moveStack.length); e.preventDefault(); }
-  else if (e.key === 'Backspace' && activeTab === 'explorer') { popJump(); e.preventDefault(); }
+  else if (e.key === 'Backspace' && (activeTab === 'explorer' || trBranched())) { goReturn(); e.preventDefault(); }
   else if (e.key === 'f' || e.key === 'F') { flipped = !flipped; buildBoard(); renderPosition(); }
   else if (e.key === 'a' || e.key === 'A') { if (e.target.tagName === 'BUTTON') return; annToggle(); e.preventDefault(); }
   else if ((e.key === 'Enter' || e.key === 'n' || e.key === 'N') && activeTab === 'trainer') {
@@ -3176,6 +3228,7 @@ function trShowView(w) {
   document.getElementById('tr-sess').style.display = (w === 'sess') ? '' : 'none';
   document.getElementById('tr-summary').style.display = (w === 'summary') ? '' : 'none';
   annRender();
+  engTouch();
 }
 function setStatus(kind, html, force) {
   // while the user is browsing back through played moves, trainer messages are parked
@@ -3532,6 +3585,8 @@ function trReviewMsg(kind) {
          kind === 'practice-miss' ? '↺ Practice run done — not scored. Repeat it again?' :
          'Misses fixed — this line comes back later for a clean run.';
 }
+var TR_REVIEW_TIP = ' <span style="font-weight:400;font-size:12px">Use ◀ ▶ to replay the moves or move the pieces to try ideas, then hit Next.</span>';
+function trReviewGood(kind) { return kind === 'perfect' || kind === 'clean' || kind === 'practice-clean'; }
 function trUpdateControls() {
   var rev = !!(play && play.review);
   document.getElementById('tr-hint').style.display = rev ? 'none' : '';
@@ -3548,7 +3603,57 @@ function trReviewBoard() {
   }
   ptr = moveStack.length;
   selected = null;
+  play.line = moveStack.slice();   // the line itself; free moves in review branch off it
+  play.branch = null;
   renderPosition(); renderMoveStrip();
+}
+// ----- free moves in review ("what if I play this?") -----
+// play.line = the line's own moves. While your moves are on the board play.branch = {at}: moveStack
+// holds the line up to ply `at` plus what you tried after it. ◀ ▶ walk through that, a different
+// move from an earlier position on the line moves the branch point there, and Return (or playing the
+// line's own move again) puts the whole line back. Nothing here touches the session, the score or
+// the queue: trUserMove() is the only scoring path and it never runs in review.
+function trBranched() { return !!(trInputActive() && play.review && play.branch); }
+function trReviewMove(mv, noAnim) {
+  if (!play || !play.review || !play.line) return false;   // (no line yet: the review board is still being set)
+  var pc = mv.from && game.get(mv.from);
+  if (pc && pc.type === 'p' && (mv.to[1] === '8' || mv.to[1] === '1')) mv.promotion = 'q';
+  var m = game.move(mv);
+  if (!m) return false;
+  var onLine = !play.branch || ptr <= play.branch.at;
+  if (onLine && play.line[ptr] === m.san) {          // that IS the line's move: follow the line
+    moveStack = play.line.slice();
+    ptr++;
+    play.branch = null;
+  } else {
+    if (onLine) play.branch = { at: ptr };
+    moveStack = moveStack.slice(0, ptr);
+    moveStack.push(m.san);
+    ptr = moveStack.length;
+  }
+  trReviewStatus();
+  animMove(m, afterChange, noAnim);
+  return true;
+}
+function trReturnToLine() {
+  if (!trBranched()) return;
+  var at = play.branch.at;
+  play.branch = null;
+  moveStack = play.line.slice();
+  game = new Chess();
+  for (var i = 0; i < at; i++) game.move(moveStack[i]);
+  ptr = at;
+  trReviewStatus();
+  afterChange();
+}
+function trReviewStatus() {
+  var b = play.branch;
+  if (b) {
+    setStatus('', 'Trying your own moves ' + (b.at ? 'after <b>' + fmtPly(b.at - 1, play.line[b.at - 1]) + '</b>' : 'from the start') +
+      ' <span style="font-weight:400;font-size:12px">— not scored. ↩ Return puts the line back.</span>');
+  } else {
+    setStatus(trReviewGood(play.reviewKind) ? 'good' : '', trReviewMsg(play.reviewKind) + TR_REVIEW_TIP);
+  }
 }
 function trShowOverlay(kind) {
   var isLast = !trSession.queue.length && !trSession.failedNext.length;
@@ -3560,6 +3665,7 @@ function trShowOverlay(kind) {
   document.getElementById('tr-ov-next').innerHTML = isLast ? 'Finish session &#9654;' : 'Next line &#9654;';
   document.getElementById('tr-ov-gotit').style.display = (kind === 'fixed') ? '' : 'none';
   document.getElementById('tr-overlay').style.display = '';
+  engTouch();
 }
 // Override a miss verdict: the miss was harmless (move-order swap etc.) —
 // score this run as correct so the line doesn't cycle back.
@@ -3578,6 +3684,7 @@ function trCountAsPassed() {
 }
 function trHideOverlay() {
   document.getElementById('tr-overlay').style.display = 'none';
+  engTouch();
 }
 function trEnterReview(kind) {
   play.review = true;
@@ -3586,9 +3693,7 @@ function trEnterReview(kind) {
   trSnapSave();
   trUpdateControls();
   annRender();
-  var good = (kind === 'perfect' || kind === 'clean' || kind === 'practice-clean');
-  setStatus(good ? 'good' : '',
-    trReviewMsg(kind) + ' <span style="font-weight:400;font-size:12px">Use ◀ ▶ to replay the moves, then hit Next.</span>');
+  setStatus(trReviewGood(kind) ? 'good' : '', trReviewMsg(kind) + TR_REVIEW_TIP);
   later(650, function(){          // let the last move's animation land first
     if (!play || !play.review) return;
     trReviewBoard();
@@ -3973,10 +4078,11 @@ function annGet(c, st, moves, ply) {       // the note with its text resolved fr
 function annCollect() {
   var L = annTrainerLine(), out = [], path = moveStack.slice(0, ptr), key = path.join(' ');
   if (L) {
-    var s = annSetFor(L.c, L.v);
+    var off = trBranched() && ptr > play.branch.at;   // off the line: its notes (keyed by ply) don't describe this position
+    var s = off ? null : annSetFor(L.c, L.v);
     if (s) out.push({ src: '', cur: annGet(L.c, s, path, ptr),
                       prev: ptr > 0 ? annGet(L.c, s, path, ptr - 1) : null });
-    return { loaded: !!ANN.courses[DB.courses[L.c].id], course: DB.courses[L.c].name, list: out };
+    return { loaded: !!ANN.courses[DB.courses[L.c].id], course: DB.courses[L.c].name, list: out, off: off };
   }
   // Many lines pass through one position and often carry the very same comment: group them.
   var seen = {}, more = 0, ms = (ptr === 0 || posIndex) ? currentMatches() : [];
@@ -4076,8 +4182,9 @@ function annRender() {
       }
     });
     if (info.more) h += '<div class="ann-none">+' + info.more + ' more note' + (info.more === 1 ? '' : 's') + ' on this position in other lines.</div>';
-    if (!shown) h += '<div class="ann-none">' + (inTrainer ? 'No note on the last two moves.' : 'No note for this position.') +
-      ' &#9664; &#9654; step through the moves to read the others.</div>';
+    if (!shown) h += '<div class="ann-none">' + (info.off ? 'These are your own moves, so the course has no note here. &#8617; Return goes back to the line.</div>'
+      : (inTrainer ? 'No note on the last two moves.' : 'No note for this position.') +
+      ' &#9664; &#9654; step through the moves to read the others.</div>');
     if (!inTrainer) h += '<div class="ann-foot">' + (annAskRemove
         ? 'Remove all notes from this device? <a data-ann="remove-yes">Yes, remove</a> &middot; <a data-ann="remove-no">No</a>'
         : '<a data-ann="import">Import notes file&hellip;</a> &middot; <a data-ann="remove">Remove notes</a>') + '</div>';
@@ -4109,6 +4216,185 @@ document.getElementById('ann-file').onchange = function(e){
 };
 annLoad();
 
+// ---------- engine (Stockfish) ----------
+// Files in engine/ (GPL-3, see engine/README.md): never requested until the Engine button is on.
+// Shown in two places only: the This Position tab, and a finished line in review. engVisible() is the
+// single gate, so it can never appear (or run) while a line is being drilled.
+var ENG_URL = 'engine/stockfish-19-lite-single.js';
+var ENG_DEPTH = 20, ENG_MS = 6000, ENG_LINES = 3;   // stops at whichever limit comes first
+var ENG_LS = 'cce_engine_v1';
+var engOn = (function(){ try { return localStorage.getItem(ENG_LS) === '1'; } catch(e) { return false; } })();
+var engArmed = false;     // left on from an earlier visit: wait for the first move, so opening the app stays as light as before
+var engW = null, engReady = false, engErr = '';
+var engRun = null;        // {fen, n lines expected, buf, stopped} being searched right now (until its bestmove arrives)
+var engWant = null;       // fen on the board, when it should be searched
+var engSeen = {}, engSeenN = 0;   // fen -> {depth, lines:[{cp|mate, pv:[uci]}], done}
+var engQueued = false, engT = null, engIdleT = null, engWatchT = null, engPaintT = null;
+
+function engVisible() {
+  if (!window.CCE_READY) return false;
+  if (activeTab === 'explorer') return true;
+  return trInputActive() && !!play.review && !!play.line && document.getElementById('tr-overlay').style.display === 'none';
+}
+// Called from every place that changes the board or the view; runs once, before the next paint.
+function engTouch() {
+  if (engQueued) return;
+  engQueued = true;
+  Promise.resolve().then(function(){ engQueued = false; engSync(); });
+}
+function engSync() {
+  var vis = engVisible(), fen = null;
+  if (ptr > 0) engArmed = true;
+  if (vis && engOn && engArmed && !engErr && !document.hidden && !engOver()) fen = game.fen();
+  document.getElementById('eng-box').style.display = vis ? '' : 'none';
+  document.getElementById('left').classList.toggle('eng-on', vis && engOn);
+  if (vis) engPaint();
+  if (fen !== engWant) {
+    engWant = fen;
+    clearTimeout(engT);
+    if (engRun && engRun.fen !== fen && !engRun.stopped) { engRun.stopped = true; engSend('stop'); }
+    if (fen && !(engSeen[fen] && engSeen[fen].done)) engT = setTimeout(engGo, 250);   // let quick stepping settle first
+  }
+  if (fen) { clearTimeout(engIdleT); engIdleT = null; }
+  else if (engW && !engIdleT) engIdleT = setTimeout(engKill, 60000);   // not in use for a minute: give its memory back
+}
+function engOver() {
+  return game.in_checkmate() ? 'Checkmate' : game.in_stalemate() ? 'Draw by stalemate' :
+         game.insufficient_material() ? 'Draw: not enough material' : '';
+}
+function engSend(s) { if (engW) engW.postMessage(s); }
+function engGo() {
+  if (!engWant || (engSeen[engWant] && engSeen[engWant].done)) return;
+  if (!engW) { engStart(); return; }        // engGo runs again on readyok
+  if (!engReady || engRun) return;          // …or on the running search's bestmove
+  engRun = { fen: engWant, n: Math.min(ENG_LINES, new Chess(engWant).moves().length), buf: [], stopped: false };
+  if (!engSeen[engWant]) {
+    if (++engSeenN > 300) { engSeen = {}; engSeenN = 1; }
+    engSeen[engWant] = { depth: 0, lines: [], done: false };
+  }
+  engSend('position fen ' + engWant);
+  engSend('go depth ' + ENG_DEPTH + ' movetime ' + ENG_MS);
+}
+function engStart() {
+  if (!window.Worker || !window.WebAssembly) { engFail('This browser can’t run the engine.'); return; }
+  try { engW = new Worker(ENG_URL); } catch(e) { engFail(); return; }
+  var w = engW;
+  engReady = false; engRun = null;
+  w.onmessage = function(e){ if (w === engW) engLine(String(e.data)); };
+  w.onerror = function(e){ if (e.preventDefault) e.preventDefault(); if (w === engW) engFail(); };
+  clearTimeout(engWatchT);
+  engWatchT = setTimeout(function(){ if (w === engW && !engReady) engFail(); }, 90000);
+  engSend('uci');
+  engPaint();
+}
+function engKill() {
+  clearTimeout(engT); clearTimeout(engWatchT); clearTimeout(engIdleT);
+  if (engW) engW.terminate();
+  engW = null; engReady = false; engRun = null; engIdleT = null;
+}
+function engFail(msg) {
+  engKill();
+  engErr = msg || 'The engine didn’t load. Check your connection, then tap Engine to try again.';
+  engWant = null;
+  engPaint();
+}
+function engLine(l) {
+  if (l === 'uciok') { engSend('setoption name MultiPV value ' + ENG_LINES); engSend('isready'); return; }
+  if (l === 'readyok') { clearTimeout(engWatchT); engReady = true; engPaint(); engGo(); return; }
+  if (!engRun) return;
+  var r = engSeen[engRun.fen];
+  if (l.indexOf('bestmove') === 0) {
+    // stopped early because the board moved on: keep the partial result, but it isn't final
+    if (r && !engRun.stopped) { r.done = true; engPaintSoon(); }
+    engRun = null;
+    engGo();
+    return;
+  }
+  var m = /^info depth (\d+) .*?multipv (\d+) score (cp|mate) (-?\d+)( \w+bound)? .*? pv (.+)$/.exec(l);
+  if (!m || !r) return;
+  if (m[2] === '1') engRun.buf = [];
+  if (m[5]) return;                          // a bound, not a score
+  var e = { pv: m[6].trim().split(' ') };
+  e[m[3]] = +m[4] * (engRun.fen.split(' ')[1] === 'w' ? 1 : -1);   // always from White's side
+  if (+m[1] < r.depth) return;               // searching this position again: keep the deeper result on screen
+  engRun.buf[m[2] - 1] = e;
+  // Show a depth only when all of its lines are in, so a move never appears twice. (Out of time, the
+  // engine ends on an unfinished depth, where the first line can be just a bound: keep the last full one.)
+  for (var i = 0; i < engRun.n; i++) if (!engRun.buf[i]) return;
+  r.lines = engRun.buf; r.depth = +m[1]; engRun.buf = [];
+  if (engRun.fen === engWant) engPaintSoon();
+}
+function engPaintSoon() {
+  if (engPaintT) return;
+  engPaintT = setTimeout(function(){ engPaintT = null; engPaint(); }, 120);
+}
+function engFmt(e) {
+  if (e.mate !== undefined) return (e.mate < 0 ? '-' : '') + 'M' + Math.abs(e.mate);
+  return (e.cp > 0 ? '+' : e.cp < 0 ? '-' : '') + (Math.abs(e.cp) / 100).toFixed(2);
+}
+function engWords(e) {
+  var v = e.mate !== undefined ? e.mate * 1e4 : e.cp, a = Math.abs(v), who = v > 0 ? 'White' : 'Black';
+  if (e.mate !== undefined) return who + ' mates in ' + Math.abs(e.mate);
+  return a < 30 ? 'About equal' : who + (a < 80 ? ' is a little better' : a < 200 ? ' is better' : ' is winning');
+}
+function engPvHtml(fen, pv) {     // -> [first move SAN, the rest as text]
+  var g = new Chess(fen), f = fen.split(' '), ply = (f[5] - 1) * 2 + (f[1] === 'b' ? 1 : 0), first = '', rest = [];
+  for (var i = 0; i < pv.length && i < 9; i++) {
+    var m = g.move({ from: pv[i].slice(0, 2), to: pv[i].slice(2, 4), promotion: pv[i].charAt(4) || undefined });
+    if (!m) break;
+    if (!i) first = m.san;
+    else rest.push((ply % 2 ? '' : (Math.floor(ply / 2) + 1) + '. ') + m.san);
+    ply++;
+  }
+  return [first, rest.join(' ')];
+}
+function engPaint() {
+  if (!engVisible()) return;
+  var btn = document.getElementById('eng-btn'), sc = document.getElementById('eng-score'), say = document.getElementById('eng-say'),
+      dp = document.getElementById('eng-depth'), box = document.getElementById('eng-lines');
+  btn.textContent = engOn ? 'Engine on' : 'Engine off';
+  btn.className = engOn ? 'on' : '';
+  btn.title = engOn ? 'Turn Stockfish off' : 'Show Stockfish’s rating and top moves for the position on the board';
+  sc.style.display = 'none'; dp.textContent = ''; say.style.color = '';
+  box.style.display = engOn ? '' : 'none';
+  if (!engOn) { say.textContent = 'Tap for Stockfish’s rating and top moves'; say.style.color = 'var(--dim)'; box.innerHTML = ''; return; }
+  var over = engOver();
+  if (engErr) { say.textContent = engErr; say.title = engErr; box.innerHTML = ''; return; }
+  if (over) { say.textContent = over; box.innerHTML = ''; return; }
+  if (!engArmed) { say.textContent = 'Starts with your first move'; say.style.color = 'var(--dim)'; box.innerHTML = ''; return; }
+  var fen = game.fen(), r = engSeen[fen];
+  if (!r || !r.lines[0]) {
+    say.textContent = engW && !engReady ? 'Loading Stockfish…' : 'Thinking…'; say.style.color = 'var(--dim)';
+    box.innerHTML = '';
+    return;
+  }
+  var top = r.lines[0], v = top.mate !== undefined ? top.mate : top.cp;
+  sc.style.display = ''; sc.textContent = engFmt(top); sc.className = v < 0 ? 'b' : 'w';
+  sc.title = 'Plus = better for White, minus = better for Black';
+  say.textContent = engWords(top); say.title = '';
+  dp.textContent = 'depth ' + r.depth + (r.done ? '' : '…');
+  box.innerHTML = '';
+  r.lines.forEach(function(e){
+    var p = engPvHtml(fen, e.pv);
+    if (!p[0]) return;
+    var row = document.createElement('div'); row.className = 'eng-line';
+    row.innerHTML = '<span class="sc">' + engFmt(e) + '</span><span class="best"></span><span class="pv"></span>';
+    var b = row.children[1];
+    b.textContent = p[0]; b.title = 'Play ' + p[0];
+    b.onclick = function(){ if (game.fen() === fen) playSan(p[0]); };
+    row.children[2].textContent = p[1];
+    box.appendChild(row);
+  });
+}
+document.getElementById('eng-btn').onclick = function(){
+  if (engOn && engErr) { engErr = ''; engTouch(); return; }   // "try again"
+  engOn = !engOn; engErr = ''; engArmed = true;
+  try { localStorage.setItem(ENG_LS, engOn ? '1' : '0'); } catch(e) {}
+  if (!engOn) engKill();
+  engTouch();
+};
+document.addEventListener('visibilitychange', engTouch);   // hidden tab or phone locked: stop thinking
+
 // ---------- init ----------
 var cl = document.getElementById('courseline');
 cl.textContent = DB.courses.map(function(c){ return c.name + ' (' + c.variations.length + ' sections)'; }).join(' · ');
@@ -4122,6 +4408,7 @@ setTimeout(function(){
   renderMatches();
   trTryRestore();
   window.CCE_READY = true;
+  engTouch();
 }, 30);
 
 // ---------- Android back-gesture trap ----------
@@ -4143,6 +4430,8 @@ window.CCE = {
   db: DB,
   notes: { toggle: annToggle, visible: function(){ return annVisible(); }, importText: annImportText,
            data: function(){ return ANN; }, collect: function(){ return annCollect(); } },
+  engine: { state: function(){ return { on: engOn, worker: !!engW, ready: engReady, running: engRun && engRun.fen, want: engWant,
+                                        visible: engVisible(), result: engSeen[game.fen()] || null, err: engErr }; } },
   tr: {
     state: function(){ return { session: trSession, play: play }; },
     filter: function(){ return trPosFilter; },

@@ -28,6 +28,20 @@ self.addEventListener('fetch', function (e) {
   var url = new URL(e.request.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.indexOf('/mat-buddies') !== -1) return;
+  // The chess engine: never pre-downloaded (not in ASSETS). Once it has been used it is served from
+  // the cache, so it is downloaded once and works offline. A new version needs new file names.
+  if (url.pathname.indexOf('/engine/') !== -1) {
+    e.respondWith(caches.match(e.request).then(function (hit) {
+      return hit || fetch(e.request).then(function (r) {
+        if (r.ok) {
+          var keep = r.clone();
+          e.waitUntil(caches.open(CACHE).then(function (c) { return c.put(e.request, keep); }));
+        }
+        return r;
+      });
+    }));
+    return;
+  }
   e.respondWith(
     fetch(e.request)
       .then(function (r) {

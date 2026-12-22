@@ -342,7 +342,7 @@
     "mon": {
      "h": false,
      "x": false,
-     "k": true
+     "k": false
     },
     "tue": {
      "k": true,

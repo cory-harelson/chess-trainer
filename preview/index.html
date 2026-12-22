@@ -276,6 +276,9 @@
   @media (max-width: 700px) {
     #eng-box { margin-left: 6px; margin-right: 6px; max-width: calc(100vw - 12px); }
     #left.eng-on #fenrow { display: none; }
+    /* the Return button joins the row without wrapping it (a second row would push the page down) */
+    #controls.branched button { padding: 10px 8px; }
+    #controls.branched #btn-flip .lbl { display: none; }
   }
 </style>
 </head>
@@ -301,7 +304,7 @@
       <button id="btn-back" title="Back (&#8592;)">&#9664;</button>
       <button id="btn-fwd" title="Forward (&#8594;)">&#9654;</button>
       <button id="btn-end" title="End (End)">&#9654;|</button>
-      <button id="btn-flip" class="primary" title="Flip board (F)">&#8645; Flip</button>
+      <button id="btn-flip" class="primary" title="Flip board (F)">&#8645;<span class="lbl"> Flip</span></button>
       <button id="btn-reset" title="Reset to start">Reset</button>
       <button id="btn-notes" title="Show / hide the course's own notes and arrows for this position (A)">&#128172;<span class="lbl"> Notes</span></button>
       <button id="btn-return" style="display:none" title="Back to the position you were exploring before you opened a line (Backspace)">&#8617; Return</button>
@@ -4308,12 +4311,16 @@ function engLine(l) {
     return;
   }
   var m = /^info depth (\d+) .*?multipv (\d+) score (cp|mate) (-?\d+)( \w+bound)? .*? pv (.+)$/.exec(l);
-  if (!m || m[5] || !r) return;
+  if (!m || !r) return;
+  if (m[2] === '1') engRun.buf = [];
+  if (m[5]) return;                          // a bound, not a score
   var e = { pv: m[6].trim().split(' ') };
   e[m[3]] = +m[4] * (engRun.fen.split(' ')[1] === 'w' ? 1 : -1);   // always from White's side
   if (+m[1] < r.depth) return;               // searching this position again: keep the deeper result on screen
   engRun.buf[m[2] - 1] = e;
-  if (+m[2] < engRun.n) return;              // show a depth once all of its lines are in, so moves never appear twice
+  // Show a depth only when all of its lines are in, so a move never appears twice. (Out of time, the
+  // engine ends on an unfinished depth, where the first line can be just a bound: keep the last full one.)
+  for (var i = 0; i < engRun.n; i++) if (!engRun.buf[i]) return;
   r.lines = engRun.buf; r.depth = +m[1]; engRun.buf = [];
   if (engRun.fen === engWant) engPaintSoon();
 }

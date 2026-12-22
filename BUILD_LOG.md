@@ -143,7 +143,7 @@ Worker, 3 lines, stops at depth 20 or 6 s. Rating is always from White's side; a
 illegal, 0 non-canonical, 32 partials, 4,183 refs. Real browser at 1250, 375 and 360 px, a White and a
 Black course: engine absent during the drill, free moves by tap and by drag, en passant, castling,
 promotion, moving on a flipped board, Return, session + stats unchanged after all of it, notes panel,
-back gesture.First-load transfer 337 KB before, 342 KB
+back gesture. First-load transfer 337 KB before, 342 KB
 after, no engine file requested; time to ready the same within noise (dominated by `buildIndex()`).
 (Tested as a temporary `preview/` folder on Pages, PRs #7 and #8, removed in this commit.)
 

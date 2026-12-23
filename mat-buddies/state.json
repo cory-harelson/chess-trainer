@@ -335,7 +335,8 @@
     },
     "wed": {
      "k": true,
-     "x": false
+     "x": false,
+     "h": true
     }
    },
    "jacob": {

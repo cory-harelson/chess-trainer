@@ -36,10 +36,10 @@ Fetch it directly:
 
 ---
 
-## CURRENT STATE — 2026-12-22 (rev 25)
+## CURRENT STATE — 2026-12-24 (rev 27)
 
 - Live: https://cory-harelson.github.io/chess-trainer/
-- HEAD: `<this commit>` · `index.html` = 1,848,800 bytes (sha256 416e68bd…)
+- HEAD: `<this commit>` · `index.html` = 1,859,630 bytes (sha256 a8569f21…)
 - Validation: 4,151 non-partial lines replayed strictly through the embedded chess.js —
   0 illegal moves, 0 non-canonical SANs; 4,183 chapterId refs, all resolving; 32 partials;
   0 duplicate variation ids across courses. Custom-course invariants unchanged from rev 16
@@ -70,6 +70,10 @@ Fetch it directly:
 - **Free moves in review + Stockfish (rev 25):** after a drill, `Review moves` lets the pieces move
   (`trReviewMove()`, never scored) with `↩ Return` to the line. `#eng-box` = Stockfish from `engine/`,
   off by default, only on This Position and in review (`engVisible()`), never during a drill
+
+- **Rating of the last move (rev 27):** `#eng-move`, a row in `#eng-box` (Best / Excellent / Good / Inaccuracy /
+  Mistake / Miss / Blunder / Only move), only while the engine is on. A course's own move never shows a bad
+  rating as its label: it shows "Course move" plus the engine's opinion in words
 
 - **Course notes (rev 23): `💬 Notes` toggle (key A) + `#ann-box` panel + `#ann-svg` board arrows.
   The annotation TEXT IS NOT IN THIS REPO AND MUST NEVER BE** (licensed course material, public
@@ -109,6 +113,41 @@ Fetch it directly:
   line from the matches panel or All Sections (jumpStack snapshots, explorer tab only)
 
 ## CHANGE LOG (newest first)
+
+### 2026-12-24 (rev 27) — Stockfish rates the last move (code only)
+
+(Rev 26 = the Black Lion move-order fixes on branch `claude/project-thread-tg6hn3`, not merged when this shipped.
+It changes only the `COURSES_DB` line, which this rev leaves byte-identical.)
+
+**Cory's ask:** with the engine running, say what the last move was, like Chess.com: good, bad, mistake,
+blunder, miss, excellent. Miss = a chance passed up that doesn't hurt you; blunder = hurts your own position.
+
+**Rules (`engGrade()`, pure, also at `CCE.engine.grade`):** scores become winning chances 0-1 for the side that
+moved (Lichess's published curve, capped at ±10 pawns, a mate = the cap). Rating = chances given away against the
+best move, with the limits in Chess.com's help article (8572705): < 0.02 Excellent, < 0.05 Good, < 0.10
+Inaccuracy, < 0.20 Mistake, else Blunder; Best = Stockfish's first choice. Not used: Brilliant, Great, Tricky, Book.
+- **Miss:** gave away ≥ 0.10, but the mover is < 0.10 worse off than before the opponent's last move (so the
+  opponent had just handed something over). Needs a third position, searched only for such moves.
+  Also: a mate in ≤ 5 missed while still winning.
+- Still clearly winning (≥ 0.75, about +3) is at most a Mistake. Walking into a mate in ≤ 5 is at least an
+  Inaccuracy, even when already lost.
+- **Course moves:** courses choose some moves on purpose that the engine dislikes. For a move the course teaches
+  (`engCourseMove()` = 'mine') an Inaccuracy or worse reads `Course move · engine: mistake, prefers …`. The other
+  side's moves keep the plain rating plus "in the course line".
+
+**When it shows:** `engNext()` decides what to search: board, quick look (depth 14 or 2 s) → position before,
+quick look → board, full search (as before: depth 20 or 6 s) → position before, full search. Stepping forward
+skips the "before" searches, they are already known. The rating waits for depth 14 on both and a clear margin
+from the Good/Inaccuracy/Mistake/Blunder limits, otherwise for both full searches; those may correct it once,
+then it is kept in `engRated`. Until then the row says "Rating 11… Nf8…". Engine off = none of this runs.
+
+**Checks:** base = live raw rev 25 by SHA-256; `COURSES_DB` and chess.js byte-identical. Rules: 19 cases, each for
+White and Black. In a real browser with the real engine: 20 known positions (mates given, missed and allowed,
+queens hung, taken and ignored, for both colours, stalemate, long won/lost). 57 random course positions: of the 44
+rated after the quick look, 43 kept their rating after the full search (counting Best/Excellent/Good as one).
+Drill at 1250 and 375 px, walk through lines at 1250 and 360 px: engine absent during the drill, no engine file requested before it is
+switched on, the box keeps its height, no sideways overflow, no rating changed twice.
+(A local browser does work in the container: npm `@sparticuz/chromium` + the global `playwright`.)
 
 ### 2026-12-22 (rev 25) — Free moves in review, and Stockfish in review + This Position
 

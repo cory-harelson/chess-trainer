@@ -266,6 +266,16 @@
   #eng-score.b { background: #171614; color: #fff; box-shadow: inset 0 0 0 1px #6b6763; }
   #eng-say { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #eng-depth { color: var(--dim); font-size: 11.5px; margin-left: auto; white-space: nowrap; flex: 0 0 auto; }
+  /* what the last move was; fixed height too */
+  #eng-move { display: flex; align-items: center; gap: 8px; height: 26px; margin-top: 5px; padding-left: 4px; font-size: 13px; }
+  #eng-chip { font-weight: 800; font-size: 12px; line-height: 20px; border-radius: 5px; padding: 0 8px; color: #171614;
+    white-space: nowrap; flex: 0 0 auto; }
+  #eng-chip.best { background: #81b64c; }       #eng-chip.excellent { background: #a3c77e; }
+  #eng-chip.good { background: #9fc3bd; }       #eng-chip.inaccuracy { background: #eccb5c; }
+  #eng-chip.mistake { background: #f0964a; }    #eng-chip.miss { background: #c79be8; }
+  #eng-chip.blunder { background: #c93a30; color: #fff; }
+  #eng-chip.only { background: #b5b2ae; }       #eng-chip.course { background: #2c6f9c; color: #fff; }
+  #eng-why { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   /* fixed height: the rows fill in without moving anything below them */
   #eng-lines { height: 87px; margin-top: 5px; overflow: hidden; }
   .eng-line { display: flex; align-items: center; gap: 7px; height: 29px; padding-left: 4px; white-space: nowrap; }
@@ -276,6 +286,7 @@
   @media (max-width: 700px) {
     #eng-box { margin-left: 6px; margin-right: 6px; max-width: calc(100vw - 12px); }
     #left.eng-on #fenrow { display: none; }
+    #eng-move { font-size: 12.5px; gap: 7px; }
     /* the Return button joins the row without wrapping it (a second row would push the page down) */
     #controls.branched button { padding: 10px 8px; }
     #controls.branched #btn-flip .lbl { display: none; }
@@ -316,6 +327,7 @@
         <span id="eng-say"></span>
         <span id="eng-depth"></span>
       </div>
+      <div id="eng-move" style="display:none"><span id="eng-chip"></span><span id="eng-why"></span></div>
       <div id="eng-lines" style="display:none"></div>
     </div>
     <div id="ann-box" style="display:none"></div>
@@ -4226,9 +4238,12 @@ var ENG_LS = 'cce_engine_v1';
 var engOn = (function(){ try { return localStorage.getItem(ENG_LS) === '1'; } catch(e) { return false; } })();
 var engArmed = false;     // left on from an earlier visit: wait for the first move, so opening the app stays as light as before
 var engW = null, engReady = false, engErr = '';
-var engRun = null;        // {fen, n lines expected, buf, stopped} being searched right now (until its bestmove arrives)
+var ENG_QUICK = 14, ENG_QUICK_MS = 2000;            // the first look, enough to start rating the last move
+var engRun = null;        // {fen, quick, n lines expected, buf, stopped} being searched right now (until its bestmove arrives)
 var engWant = null;       // fen on the board, when it should be searched
-var engSeen = {}, engSeenN = 0;   // fen -> {depth, lines:[{cp|mate, pv:[uci]}], done}
+var engSeen = {}, engSeenN = 0;   // fen -> {depth, lines:[{cp|mate, pv:[uci]}], quick, done}
+var engLast = null;       // the move that led to the board, while the engine is in use: see engLastMove()
+var engRated = {};        // "fen before|move" -> its rating, so it never changes back and forth
 var engQueued = false, engT = null, engIdleT = null, engWatchT = null, engPaintT = null;
 
 function engVisible() {
@@ -4245,17 +4260,20 @@ function engTouch() {
 function engSync() {
   var vis = engVisible(), fen = null;
   if (ptr > 0) engArmed = true;
-  if (vis && engOn && engArmed && !engErr && !document.hidden && !engOver()) fen = game.fen();
+  var use = vis && engOn && engArmed && !engErr && !document.hidden, was = engLast;
+  if (use && !engOver()) fen = game.fen();
+  engLast = use ? engLastMove() : null;
   document.getElementById('eng-box').style.display = vis ? '' : 'none';
   document.getElementById('left').classList.toggle('eng-on', vis && engOn);
   if (vis) engPaint();
-  if (fen !== engWant) {
+  if (fen !== engWant || engLast !== was) {
     engWant = fen;
     clearTimeout(engT);
-    if (engRun && engRun.fen !== fen && !engRun.stopped) { engRun.stopped = true; engSend('stop'); }
-    if (fen && !(engSeen[fen] && engSeen[fen].done)) engT = setTimeout(engGo, 250);   // let quick stepping settle first
+    var job = engNext();
+    if (engRun && !(job && job.fen === engRun.fen) && !engRun.stopped) { engRun.stopped = true; engSend('stop'); }
+    if (job) engT = setTimeout(engGo, 250);   // let quick stepping settle first
   }
-  if (fen) { clearTimeout(engIdleT); engIdleT = null; }
+  if (use) { clearTimeout(engIdleT); engIdleT = null; }
   else if (engW && !engIdleT) engIdleT = setTimeout(engKill, 60000);   // not in use for a minute: give its memory back
 }
 function engOver() {
@@ -4263,17 +4281,34 @@ function engOver() {
          game.insufficient_material() ? 'Draw: not enough material' : '';
 }
 function engSend(s) { if (engW) engW.postMessage(s); }
+function engQuick(fen) { var r = engSeen[fen]; return !!r && (r.quick || r.done || r.depth >= ENG_QUICK); }
+function engDone(fen) { var r = engSeen[fen]; return !!r && r.done; }
+// What to search next: {fen, quick}. The board always comes first. Rating the last move also needs the
+// position before it, which is usually known already (you were just looking at it). When it isn't, both
+// get a quick look before the board's full search, so the rating doesn't have to wait for that.
+function engNext() {
+  var L = engLast, prev = L && !L.sure ? L.prev : null;
+  if (prev && !engDone(prev)) {
+    if (engWant && !engQuick(engWant)) return { fen: engWant, quick: true };
+    if (!engQuick(prev)) return { fen: prev, quick: true };
+  }
+  if (prev && L.prior && !engQuick(L.prior) && (engWant ? engQuick(engWant) : true) && engJudge(L).needPrior) return { fen: L.prior, quick: true };
+  if (engWant && !engDone(engWant)) return { fen: engWant, quick: false };
+  if (prev && !engDone(prev)) return { fen: prev, quick: false };
+  return null;
+}
 function engGo() {
-  if (!engWant || (engSeen[engWant] && engSeen[engWant].done)) return;
+  var job = engNext();
+  if (!job) return;
   if (!engW) { engStart(); return; }        // engGo runs again on readyok
   if (!engReady || engRun) return;          // …or on the running search's bestmove
-  engRun = { fen: engWant, n: Math.min(ENG_LINES, new Chess(engWant).moves().length), buf: [], stopped: false };
-  if (!engSeen[engWant]) {
-    if (++engSeenN > 300) { engSeen = {}; engSeenN = 1; }
-    engSeen[engWant] = { depth: 0, lines: [], done: false };
+  engRun = { fen: job.fen, quick: job.quick, n: Math.min(ENG_LINES, new Chess(job.fen).moves().length), buf: [], stopped: false };
+  if (!engSeen[job.fen]) {
+    if (++engSeenN > 300) { engSeen = {}; engRated = {}; engSeenN = 1; }
+    engSeen[job.fen] = { depth: 0, lines: [], quick: false, done: false };
   }
-  engSend('position fen ' + engWant);
-  engSend('go depth ' + ENG_DEPTH + ' movetime ' + ENG_MS);
+  engSend('position fen ' + job.fen);
+  engSend('go depth ' + (job.quick ? ENG_QUICK : ENG_DEPTH) + ' movetime ' + (job.quick ? ENG_QUICK_MS : ENG_MS));
 }
 function engStart() {
   if (!window.Worker || !window.WebAssembly) { engFail('This browser can’t run the engine.'); return; }
@@ -4295,7 +4330,7 @@ function engKill() {
 function engFail(msg) {
   engKill();
   engErr = msg || 'The engine didn’t load. Check your connection, then tap Engine to try again.';
-  engWant = null;
+  engWant = null; engLast = null;
   engPaint();
 }
 function engLine(l) {
@@ -4305,7 +4340,7 @@ function engLine(l) {
   var r = engSeen[engRun.fen];
   if (l.indexOf('bestmove') === 0) {
     // stopped early because the board moved on: keep the partial result, but it isn't final
-    if (r && !engRun.stopped) { r.done = true; engPaintSoon(); }
+    if (r && !engRun.stopped) { r[engRun.quick ? 'quick' : 'done'] = true; engPaintSoon(); }
     engRun = null;
     engGo();
     return;
@@ -4348,8 +4383,134 @@ function engPvHtml(fen, pv) {     // -> [first move SAN, the rest as text]
   }
   return [first, rest.join(' ')];
 }
+// ----- what the last move was (Best … Blunder) -----
+// Chances to win from 0 to 1 for the side that moved, before and after the move; the rating is how much
+// of them the move gave away, with the limits Chess.com publishes (0.02 / 0.05 / 0.10 / 0.20).
+//   Miss            the opponent had just handed over a chance and the move didn't take it, but it left the
+//                   mover no worse off than before that chance came up (or: a short mate missed while winning).
+//   Mistake/Blunder the move made the mover's own position worse.
+// Anything past +10 counts as +10, so moves in a position that is long won or lost aren't called blunders.
+var ENG_LABEL = {
+  best: ['Best', 'Stockfish’s first choice'],
+  excellent: ['Excellent', 'Practically as good as the best move'],
+  good: ['Good', 'A sound move; something else was slightly better'],
+  inaccuracy: ['Inaccuracy', 'A small slip'],
+  mistake: ['Mistake', 'Makes the mover’s own position clearly worse'],
+  miss: ['Miss', 'Passed up a chance, without being worse off than before'],
+  blunder: ['Blunder', 'Badly hurts the mover’s own position'],
+  only: ['Only move', 'There was no other legal move']
+};
+function engChance(e, side) {      // 0…1 for `side`; e.cp / e.mate are from White's side
+  var cp = e.mate !== undefined ? (e.mate > 0 ? 1000 : -1000) : Math.max(-1000, Math.min(1000, e.cp));
+  return 1 / (1 + Math.exp(-0.00368208 * (side === 'w' ? cp : -cp)));
+}
+function engByLoss(x) { return x < 0.02 ? 'excellent' : x < 0.05 ? 'good' : x < 0.10 ? 'inaccuracy' : x < 0.20 ? 'mistake' : 'blunder'; }
+// lines = Stockfish's top moves before the move, uci = the move played, after = the score after it,
+// prior = the mover's chances before the opponent's last move (null = not known, undefined = there wasn't one).
+// -> {key, best: line that was better, close: could still tip over to another rating, needPrior}
+function engGrade(lines, uci, side, after, prior) {
+  var idx = -1, other = null, k = side === 'w' ? 1 : -1;
+  lines.forEach(function(e, i){ if (e.pv[0] === uci) idx = i; else if (!other) other = e; });
+  var now = engChance(after, side), top = other ? engChance(other, side) : 0, loss = Math.max(0, top - now);
+  var mine = after.mate !== undefined ? after.mate * k : 0, best = lines[0].mate !== undefined ? lines[0].mate * k : 0;   // >0: mates, <0: gets mated
+  if (idx === 0 && loss < 0.05) return { key: 'best', close: loss > 0.035 };
+  if (idx > 0) {                  // rated in the same search as the best move: compare those two, unless the look after the move found more
+    var same = engChance(lines[0], side) - engChance(lines[idx], side);
+    if (Math.abs(same - loss) < 0.05) loss = same;
+  }
+  var key = engByLoss(loss), out = { best: other, close: [0.05, 0.10, 0.20].some(function(x){ return Math.abs(loss - x) < 0.012; }) };
+  if (best > 0 && mine <= 0 && best <= 5 && now >= 0.75 && loss >= 0.02) key = 'miss';      // a short mate missed, still winning
+  else if (best < 0 && mine < 0) key = -best - -mine >= 3 ? 'inaccuracy' : 'good';          // lost either way: only much faster matters
+  else if (loss >= 0.10) {
+    if (prior === null) out.needPrior = true;
+    var hurt = prior === undefined || prior === null ? 1 : prior - now;
+    if (hurt < 0.10) key = 'miss';
+    else if (now >= 0.75) key = 'mistake';                                                 // still winning: not a blunder
+    if (Math.abs(hurt - 0.10) < 0.03) out.close = true;
+  } else if (mine < 0 && mine >= -5) key = top > 0.07 ? 'mistake' : 'inaccuracy';           // walks into a short mate
+  out.key = key;
+  return out;
+}
+// The last move on the board: {san, uci, side, ply, prev: fen before it, prior: fen before the opponent's
+// move, fen, id, sure: rating that needs no engine, course}. Same object as long as the same move is showing.
+var engLastPath = '';
+function engLastMove() {
+  var path = moveStack.slice(0, ptr).join(' ');
+  if (engLast && engLastPath === path) return engLast;
+  engLastPath = path;
+  if (!ptr) return null;
+  var g = new Chess(), prior, prev, m, i;
+  for (i = 0; i < ptr - 1; i++) { if (i === ptr - 2) prior = g.fen(); if (!g.move(moveStack[i])) return null; }
+  prev = g.fen();
+  var n = g.moves().length;
+  if (!(m = g.move(moveStack[ptr - 1]))) return null;
+  var L = { san: m.san, uci: m.from + m.to + (m.promotion || ''), side: m.color, ply: ptr - 1, prev: prev, prior: prior, fen: g.fen() };
+  L.id = prev + '|' + L.uci;
+  L.sure = g.in_checkmate() ? 'best' : n === 1 ? 'only' : '';
+  L.drawn = !L.sure && (g.in_stalemate() || g.insufficient_material());
+  L.course = engCourseMove(L);
+  return L;
+}
+// 'mine' = a move your course teaches, 'line' = the other side's move in a course line, '' = not in a course
+function engCourseMove(L) {
+  var out = '', c = trInputActive() && play.line && trSession.lines[play.li];
+  if (c && !(play.branch && L.ply >= play.branch.at)) out = c.side === L.side ? 'mine' : 'line';
+  (posIndex && out !== 'mine' && posIndex[posKey(L.fen)] || []).forEach(function(e){
+    var crs = DB.courses[e[0]], v = crs.variations[e[1]];
+    if (!sanEq(v.moves[e[2] - 1], L.san)) return;
+    if (!v.info && (crs.color === 'black' ? 'b' : 'w') === L.side) out = 'mine';
+    else if (!out) out = 'line';
+  });
+  return out;
+}
+function engJudge(L) {
+  var a = engSeen[L.prev], b = L.drawn ? { lines: [{ cp: 0 }] } : engSeen[L.fen], p = L.prior && engQuick(L.prior) ? engSeen[L.prior] : null;
+  if (!a || !b || !a.lines[0] || !b.lines[0]) return {};
+  return engGrade(a.lines, L.uci, L.side, b.lines[0], !L.prior ? undefined : p && p.lines[0] ? engChance(p.lines[0], L.side) : null);
+}
+// The rating to show, or null while it isn't certain enough. It appears once a first look at both positions
+// (depth 14) gives a clear answer, otherwise when both full searches are done; those may correct it once.
+function engRating(L) {
+  if (L.sure) return { key: L.sure };
+  var had = engRated[L.id];
+  if (had && had.final) return had;
+  var final = engDone(L.prev) && (L.drawn || engDone(L.fen));
+  if (had && !final) return had;
+  if (!final && !(engQuick(L.prev) && (L.drawn || engQuick(L.fen)))) return null;
+  var r = engJudge(L);
+  if (!r.key || r.needPrior) return null;
+  var d = Math.min(engSeen[L.prev].depth, L.drawn ? 99 : engSeen[L.fen].depth);
+  if (!final && (r.close || d < 12)) return null;
+  r.final = final;
+  return (engRated[L.id] = r);
+}
+function engPaintMove() {
+  var row = document.getElementById('eng-move'), chip = document.getElementById('eng-chip'), why = document.getElementById('eng-why');
+  row.style.display = engOn ? '' : 'none';
+  var L = engOn && !engErr && engArmed ? engLast : null, r = L && engRating(L);
+  chip.style.display = r ? '' : 'none';
+  why.style.color = r ? '' : 'var(--dim)';
+  row.title = '';
+  if (!L) { why.textContent = engOn && !engErr && !ptr ? 'Your last move gets a rating here' : ''; return; }
+  var mv = fmtPly(L.ply, L.san), lab = ENG_LABEL[r ? r.key : 'best'];
+  if (!r) { why.textContent = 'Rating ' + mv + '…'; return; }
+  var slip = /inaccuracy|mistake|miss|blunder/.test(r.key), alt = slip && r.best ? engPvHtml(L.prev, r.best.pv.slice(0, 1))[0] : '';
+  var mate = alt && r.best.mate !== undefined && r.best.mate * (L.side === 'w' ? 1 : -1) > 0 ? ' (mate in ' + Math.abs(r.best.mate) + ')' : '';
+  row.title = lab[0] + ': ' + lab[1];
+  if (slip && L.course === 'mine') {
+    // Courses choose some moves on purpose that the engine doesn't like: say whose move it is first.
+    chip.className = 'course'; chip.textContent = 'Course move';
+    why.textContent = mv + ' · engine: ' + lab[0].toLowerCase() + (alt ? ', prefers ' + alt + mate : '');
+    row.title = 'Your course teaches this move. Stockfish on its own would say: ' + lab[0].toLowerCase() + ' (' + lab[1].toLowerCase() + ')';
+    return;
+  }
+  chip.className = r.key; chip.textContent = lab[0];
+  why.textContent = mv + (alt ? (r.key === 'miss' ? ' · missed ' : ' · better was ') + alt + mate : '') +
+    (L.course === 'mine' ? ' · course move' : L.course ? ' · in the course line' : '');
+}
 function engPaint() {
   if (!engVisible()) return;
+  engPaintMove();
   var btn = document.getElementById('eng-btn'), sc = document.getElementById('eng-score'), say = document.getElementById('eng-say'),
       dp = document.getElementById('eng-depth'), box = document.getElementById('eng-lines');
   btn.textContent = engOn ? 'Engine on' : 'Engine off';
@@ -4431,7 +4592,8 @@ window.CCE = {
   notes: { toggle: annToggle, visible: function(){ return annVisible(); }, importText: annImportText,
            data: function(){ return ANN; }, collect: function(){ return annCollect(); } },
   engine: { state: function(){ return { on: engOn, worker: !!engW, ready: engReady, running: engRun && engRun.fen, want: engWant,
-                                        visible: engVisible(), result: engSeen[game.fen()] || null, err: engErr }; } },
+                                        visible: engVisible(), result: engSeen[game.fen()] || null, err: engErr,
+                                        last: engLast, rating: engLast && engRating(engLast) }; }, grade: engGrade, seen: function(f){ return engSeen[f]; } },
   tr: {
     state: function(){ return { session: trSession, play: play }; },
     filter: function(){ return trPosFilter; },

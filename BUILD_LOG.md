@@ -36,10 +36,10 @@ Fetch it directly:
 
 ---
 
-## CURRENT STATE — 2026-12-24 (rev 30)
+## CURRENT STATE — 2026-12-24 (rev 31)
 
 - Live: https://cory-harelson.github.io/chess-trainer/
-- HEAD: `<this commit>` · `index.html` = 1,854,706 bytes (sha256 fe140898…)
+- HEAD: `<this commit>` · `index.html` = 1,854,880 bytes (sha256 6ceb8133…)
 - Validation: 4,143 non-partial lines replayed strictly through the embedded chess.js —
   0 illegal moves, 0 non-canonical SANs; 4,175 chapterId refs, all resolving; 32 partials;
   0 duplicate variation ids across courses. Custom-course invariants unchanged from rev 16
@@ -117,6 +117,20 @@ Fetch it directly:
   line from the matches panel or All Sections (jumpStack snapshots, explorer tab only)
 
 ## CHANGE LOG (newest first)
+
+### 2026-12-24 (rev 31) — 2.d3 lines in the normal development order
+
+**Cory's ask:** the 2.d3 lines develop queen, bishop, knight in reverse; "switch it to the normal order, as long as none of
+those moves trigger a big problem with the computer."
+- Custom `2.d3 #1`, `#2`, `#3` and the Quickstarter copy: 5.Be2 Qc7 6.O-O Be7 7.Nc3 Ngf6 → 5.Be2 Ngf6 6.O-O Be7 7.Nc3 Qc7.
+  Same position after move 7, so the rest is untouched. 3...Nd7 stays early: White already has f4 in. The Quickstarter note
+  gives the new order. `2.d3 #4`-`#10` (3.Nf3) were already normal. Canty's own course is untouched.
+- Stockfish 16, d23-26, Black's side: 5...Ngf6 -0.42 (was 5...Qc7 about -0.7), 6...Be7 -0.44, 7...Qc7 -0.64 = same position as
+  before. 6.fxe5 -0.33 and 6.Ng5 +0.12 gain White nothing.
+- Private notes are keyed by ply: on a device that has them, a note on moves 5-7 of these lines can describe the old order.
+
+Checks: base = main rev 30 by SHA-256; only those 4 lines differ; 4,143 lines, 0 illegal, 0 non-canonical; Quickstarter
+line = its parent.
 
 ### 2026-12-24 (rev 30) — eight custom notes corrected (words only, no moves)
 

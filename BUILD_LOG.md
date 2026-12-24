@@ -36,10 +36,10 @@ Fetch it directly:
 
 ---
 
-## CURRENT STATE — 2026-12-22 (rev 25)
+## CURRENT STATE — 2026-12-24 (rev 26)
 
 - Live: https://cory-harelson.github.io/chess-trainer/
-- HEAD: `<this commit>` · `index.html` = 1,848,800 bytes (sha256 416e68bd…)
+- HEAD: `<this commit>` · `index.html` = 1,848,779 bytes (sha256 1e822dd0…)
 - Validation: 4,151 non-partial lines replayed strictly through the embedded chess.js —
   0 illegal moves, 0 non-canonical SANs; 4,183 chapterId refs, all resolving; 32 partials;
   0 duplicate variation ids across courses. Custom-course invariants unchanged from rev 16
@@ -109,6 +109,32 @@ Fetch it directly:
   line from the matches panel or All Sections (jumpStack snapshots, explorer tab only)
 
 ## CHANGE LOG (newest first)
+
+### 2026-12-24 (rev 26) — custom Black Lion audit: 3 lines back to Canty's move order, 7 note fixes
+
+**Cory's ask:** check the custom lines move by move for mistakes made when the two courses were
+spliced, ignoring moves the courses play on purpose.
+
+**Audit (custom course vs The Black Lion + Madman's Philidor, by position):** 221 lines, 6,136 plies,
+2,014 distinct position+move pairs. 0 illegal. 1,880 pairs are a course move in that exact position.
+120 lines are identical to their linked course line, 58 are reordered but end in the same position,
+2 were rebuilt on purpose (rev 13), 9 are Cory's own / engine lines, 31 are Quickstarter copies, 1 is
+the read-me. The other 134 pairs went through SF16 (depth 20, suspects again with SF16 + SF19 lite).
+
+**Moves fixed (rev 2026-08-23 "g5-first" swaps; same final position, ids unchanged):**
+- `5.Bd3`: 10...g5 11.Re1 Nf8 -> 10...Nf8 11.Re1 g5. The swap let 11...Nf8 (-0.71) miss 11...g4! (+0.32).
+- `5.d5 #3`: 9...g5 (-1.18) -> 9...Nf8 (-0.72); it also broke the read-me's own BE3 rule.
+- `5.d5 #1`: 9...g5 10.Be3 Nf8 (-0.72, misses 10...g4 -0.21) -> 9...Nf8 10.Be3 g5.
+- Names "(g5 first)" -> "(Nf8 first)"; Quickstarter copies of 5.Bd3 and 5.d5 #3 follow their parents.
+
+**Notes fixed (moves untouched):** the 6.dxe5 Bxf7+ notes (x4) said rook+pawn, it is rook + two pawns;
+Quickstarter 2.d3, 4.Be3 and 4.f4 described moves the line does not play.
+
+**Known:** course notes on a device are keyed by ply, so one borrowed comment in 5.d5 #3 (after move 10)
+can sit one move off until the notes file is rebuilt.
+
+**Checks:** base = live raw rev 25 by SHA-256; everything outside the custom course byte/deep-equal;
+4,151 lines replayed, 0 illegal, 0 non-canonical; 31/31 Quickstarter lines = parent; only 12 objects changed.
 
 ### 2026-12-22 (rev 25) — Free moves in review, and Stockfish in review + This Position
 

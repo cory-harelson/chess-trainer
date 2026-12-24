@@ -36,17 +36,17 @@ Fetch it directly:
 
 ---
 
-## CURRENT STATE — 2026-12-24 (rev 28)
+## CURRENT STATE — 2026-12-24 (rev 29)
 
 - Live: https://cory-harelson.github.io/chess-trainer/
-- HEAD: `<this commit>` · `index.html` = 1,861,491 bytes (sha256 bfce36d2…)
-- Validation: 4,154 non-partial lines replayed strictly through the embedded chess.js —
-  0 illegal moves, 0 non-canonical SANs; 4,186 chapterId refs, all resolving; 32 partials;
+- HEAD: `<this commit>` · `index.html` = 1,854,455 bytes (sha256 a2788e1d…)
+- Validation: 4,143 non-partial lines replayed strictly through the embedded chess.js —
+  0 illegal moves, 0 non-canonical SANs; 4,175 chapterId refs, all resolving; 32 partials;
   0 duplicate variation ids across courses. Custom-course invariants unchanged from rev 16
   (0 prefix/exact duplicates within the non-Quickstarter chapters AND within the
-  Quickstarter itself; every Quickstarter line = its parent's full move list, 31/31,
+  Quickstarter itself; every Quickstarter line = its parent's full move list, 30/30,
   `source: "Quickstarter — same line as '<parent>'"`, link identical to parent's).
-- Custom course: 224 variations / 12 chapters (Unique Coverage 29), all chapters carry
+- Custom course: 213 variations / 11 chapters (Unique Coverage 29), all chapters carry
   `group:"Black Lion"`. The Black Lion course is 332 (its 5 legacy added lines removed).
 - **Stockfish in the container: `apt-get install -y stockfish` → `/usr/games/stockfish`
   (SF16); python-chess installs with `pip install chess --break-system-packages
@@ -61,11 +61,15 @@ Fetch it directly:
 | Black is Back: Old Benoni | 101 | explicit (12) |
 | The Madman's Philidor Defense (James Canty III) | 158 | explicit (10) |
 | Lifetime Repertoires: Stonewall Dutch (Simon Williams) | 520 | explicit (27) |
-| Cory's Custom Study Lines (all `added:true`, site:"custom") | 224 | explicit (12) |
+| Cory's Custom Study Lines (all `added:true`, site:"custom") | 213 | explicit (11) |
 | Lifetime Repertoires: Philidor Defense (GM Pepe Cuenca) | 1,598 | explicit (60 = the 32 course chapters + 28 `group:"Alternatives"` chapters); 643 lines labelled `| Alternative …` (rev 18), all in the Alternatives group since rev 21 |
 | The New Jobava London System (GM Simon Williams, Ginger GM; WHITE; `site:"gingergm"`) | 443 | explicit (36 = 20 course chapters + 16 `group:"Alternatives"` chapters); 374 trainable (254 main + 120 `| Alternative …`, all 120 in the Alternatives group since rev 20) + 69 info |
 
 **Features present in `index.html`:**
+
+- **End-of-line arrows (rev 29):** a variation may carry `end: { a: "Re5c4,Gc8g4", s: "Rg2", t: "the plan" }` (arrows,
+  circled squares, a few words; same shorthand as a note). Shown on the line's last position in review and on
+  This Position, notes on or off, never while drilling. OUR OWN words and arrows only, never course text
 
 - **Free moves in review + Stockfish (rev 25):** after a drill, `Review moves` lets the pieces move
   (`trReviewMove()`, never scored) with `↩ Return` to the line. `#eng-box` = Stockfish from `engine/`,
@@ -113,6 +117,30 @@ Fetch it directly:
   line from the matches panel or All Sections (jumpStack snapshots, explorer tab only)
 
 ## CHANGE LOG (newest first)
+
+### 2026-12-24 (rev 29) — 9.Be3 (no h3): Canty's ...Nf8 lines replaced, end-of-line arrows
+
+**Cory's ask:** after trying the rev 28 trial section: a couple of arrows at the end showing what we threaten, "and then
+replace those other Nf8 Canty lines in the course and Quickstarter".
+
+**Lines (custom course only, 224 → 213):**
+- Removed the ten Canty lines `9.Be3 #1`-`#10` (9...Nf8) and their Quickstarter copies `9.Be3 (no h3) — regroup Nf8/Ng6`
+  and `9.Be3 + d5 — the regroup holds`. The originals are still in the Madman's Philidor course; the exact custom
+  versions are in the rev 28 commit (`bcf2246`).
+- The three trial lines moved into chapter 3 with their ids kept (so drill history stays), now `9.Be3 #1`-`#3`. The trial
+  chapter is gone. Chapter 3 is renamed `Black Lion 3: Be3 Rook to g8 & b3 Tame`.
+- Quickstarter: one new line, `9.Be3 (no h3) — g5, then rook to g8` = `9.Be3 #1`.
+- Read me: the BE3 RULE now says g5 first, then rook to g8 (pawn on d4) or ...Nf8 (pawn on d5). It used to say Nf8 first.
+
+**Arrows (code):** `annEnd()` / `annPlusEnd()` feed the existing `annDraw()`; `trPlanHtml()` and `#tr-ov-plan` show the words
+under the board and on the "Line complete" card. For these lines only, the card waits 2.6 s so the arrows can be seen, and
+stays away if the board was touched meanwhile. Lines without `end` behave exactly as before.
+
+Checks: base = main rev 28 by SHA-256; the other 7 courses unchanged; only the lines above differ. 4,143 lines, 0 illegal,
+0 non-canonical, 32 partials, 4,175 refs, 0 duplicate ids; every Quickstarter line = its parent. Real browser at 1250 and
+375 px on a copy holding only the custom course: no arrow during the drill, arrows at the end, gone one move back, a line
+without `end` unchanged, a run with a miss, This Position, no sideways overflow, no page errors.
+A paused session saved before this rev that holds custom lines is dropped on load (line numbers shifted); history is by id.
 
 ### 2026-12-24 (rev 28) — trial chapter "Proposed Bishop e3 lines" (data only)
 

@@ -36,10 +36,10 @@ Fetch it directly:
 
 ---
 
-## CURRENT STATE — 2026-12-24 (rev 29)
+## CURRENT STATE — 2026-12-24 (rev 30)
 
 - Live: https://cory-harelson.github.io/chess-trainer/
-- HEAD: `<this commit>` · `index.html` = 1,854,455 bytes (sha256 a2788e1d…)
+- HEAD: `<this commit>` · `index.html` = 1,854,706 bytes (sha256 fe140898…)
 - Validation: 4,143 non-partial lines replayed strictly through the embedded chess.js —
   0 illegal moves, 0 non-canonical SANs; 4,175 chapterId refs, all resolving; 32 partials;
   0 duplicate variation ids across courses. Custom-course invariants unchanged from rev 16
@@ -117,6 +117,19 @@ Fetch it directly:
   line from the matches panel or All Sections (jumpStack snapshots, explorer tab only)
 
 ## CHANGE LOG (newest first)
+
+### 2026-12-24 (rev 30) — eight custom notes corrected (words only, no moves)
+
+**Cory's ask:** "Correct the notes." His point, checked against every custom line: after ...g5, ...Nf8 usually comes
+before ...g4 so the c8-bishop can take back on g4.
+- **Read me, G4 RULE** (and the end of the BE3 RULE): ...Nf8 first; ...g4 at once only with White's pawn on h3, bishops on
+  e3 AND c4 and no pawn on d5, where ...Nf8 loses e5 (dxe5, Nxe5, Bd4). Fits all 11 custom positions with ...g5 in, h3 and
+  Nf3: 8.h3 #1 #7 #10 and 6.dxe5 #2 go ...g4; 8.h3 #5 #6, 5.Bd3, 5.d5 #1-#3 and 5.dxe5 #7 go ...Nf8. So 5.Bd3 and 5.d5
+  stay as they are (...g4 there is only about half a pawn better).
+- **6.dxe5, four notes:** after 7.Bxf7+ White gets a rook and TWO pawns for the two pieces, not one.
+- **Quickstarter 2.d3, 4.Be3, 4.f4:** they described moves their line doesn't play.
+
+Checks: base = main rev 29 by SHA-256; only the `note` of those 8 lines differs; 4,143 lines, 0 illegal, 0 non-canonical.
 
 ### 2026-12-24 (rev 29) — 9.Be3 (no h3): Canty's ...Nf8 lines replaced, end-of-line arrows
 

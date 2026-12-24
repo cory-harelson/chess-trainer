@@ -36,17 +36,17 @@ Fetch it directly:
 
 ---
 
-## CURRENT STATE — 2026-12-24 (rev 27)
+## CURRENT STATE — 2026-12-24 (rev 28)
 
 - Live: https://cory-harelson.github.io/chess-trainer/
-- HEAD: `<this commit>` · `index.html` = 1,859,630 bytes (sha256 a8569f21…)
-- Validation: 4,151 non-partial lines replayed strictly through the embedded chess.js —
-  0 illegal moves, 0 non-canonical SANs; 4,183 chapterId refs, all resolving; 32 partials;
+- HEAD: `<this commit>` · `index.html` = 1,861,491 bytes (sha256 bfce36d2…)
+- Validation: 4,154 non-partial lines replayed strictly through the embedded chess.js —
+  0 illegal moves, 0 non-canonical SANs; 4,186 chapterId refs, all resolving; 32 partials;
   0 duplicate variation ids across courses. Custom-course invariants unchanged from rev 16
   (0 prefix/exact duplicates within the non-Quickstarter chapters AND within the
   Quickstarter itself; every Quickstarter line = its parent's full move list, 31/31,
   `source: "Quickstarter — same line as '<parent>'"`, link identical to parent's).
-- Custom course: 221 variations / 11 chapters (Unique Coverage 29), all chapters carry
+- Custom course: 224 variations / 12 chapters (Unique Coverage 29), all chapters carry
   `group:"Black Lion"`. The Black Lion course is 332 (its 5 legacy added lines removed).
 - **Stockfish in the container: `apt-get install -y stockfish` → `/usr/games/stockfish`
   (SF16); python-chess installs with `pip install chess --break-system-packages
@@ -61,7 +61,7 @@ Fetch it directly:
 | Black is Back: Old Benoni | 101 | explicit (12) |
 | The Madman's Philidor Defense (James Canty III) | 158 | explicit (10) |
 | Lifetime Repertoires: Stonewall Dutch (Simon Williams) | 520 | explicit (27) |
-| Cory's Custom Study Lines (all `added:true`, site:"custom") | 221 | explicit (11) |
+| Cory's Custom Study Lines (all `added:true`, site:"custom") | 224 | explicit (12) |
 | Lifetime Repertoires: Philidor Defense (GM Pepe Cuenca) | 1,598 | explicit (60 = the 32 course chapters + 28 `group:"Alternatives"` chapters); 643 lines labelled `| Alternative …` (rev 18), all in the Alternatives group since rev 21 |
 | The New Jobava London System (GM Simon Williams, Ginger GM; WHITE; `site:"gingergm"`) | 443 | explicit (36 = 20 course chapters + 16 `group:"Alternatives"` chapters); 374 trainable (254 main + 120 `| Alternative …`, all 120 in the Alternatives group since rev 20) + 69 info |
 
@@ -113,6 +113,29 @@ Fetch it directly:
   line from the matches panel or All Sections (jumpStack snapshots, explorer tab only)
 
 ## CHANGE LOG (newest first)
+
+### 2026-12-24 (rev 28) — trial chapter "Proposed Bishop e3 lines" (data only)
+
+**Cory's ask:** before replacing the 9.Be3 (no h3) lines, add the proposed ones "into a new section" so he can run
+through them and see if he likes them. **TRIAL: nothing is replaced.** The ten Canty lines `9.Be3 #1`-`#10` and their
+two Quickstarter copies are untouched, so 9.Be3 has two answers in this course until he decides (9...Nf8 / 9...g5).
+
+Added at the end of the custom course (chapter + 3 lines, `added:true`, ids are uuid5, no `link`):
+- `10.a5 Rg8, knight takes d4`: 9.Be3 g5 10.a5 Rg8 11.b4 exd4 12.Nxd4 Ne5 13.Bb3 h5 (ends like Risky Lion Theory #14)
+- `10.a5 Rg8, bishop takes d4`: … 11.b4 exd4 12.Bxd4 Ne5 (ends like Theory #15)
+- `10.d5 Nf8, knight goes around`: 9.Be3 g5 10.d5 Nf8 11.a5 Ng6 12.Nd2 Nf4
+- 10.h3 g4 needs no line: same position as `8.h3 #1` / `#7`.
+
+Why: with the rook on h8 and the pawn on d4, 9...g5 and ...Nf8 allow dxe5, Nxe5! and Bd4. ...Rg8 stops it; after d5
+it is gone. Stockfish 16, Black's side: Rg8 lines about -1.5, the d5 line about -0.9, Canty's 9...Nf8 about -0.6.
+Cory chose this on purpose (simpler, keeps the attack). The "rev 26" drafts on the branch were never agreed or shipped.
+
+**If he approves:** move these into chapter 3, remove `9.Be3 #1`-`#10` and the two Quickstarter copies, add the first
+line to the Quickstarter. If not: delete the chapter and its 3 lines.
+
+Checks: base = live raw rev 27 by SHA-256; taking the added text out gives the old `COURSES_DB` back byte for byte;
+4,154 lines, 0 illegal, 0 non-canonical, 32 partials, 4,186 refs, 0 duplicate ids. Real browser at 1250 and 375 px on
+a copy holding only this course: section shows, all three drills played to the end, 3/3 clean, no page errors.
 
 ### 2026-12-24 (rev 27) — Stockfish rates the last move (code only)
 

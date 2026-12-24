@@ -36,17 +36,17 @@ Fetch it directly:
 
 ---
 
-## CURRENT STATE — 2026-12-24 (rev 26)
+## CURRENT STATE — 2026-12-24 (rev 28)
 
 - Live: https://cory-harelson.github.io/chess-trainer/
-- HEAD: `<this commit>` · `index.html` = 1,849,147 bytes (sha256 25bb87c5…)
-- Validation: 4,151 non-partial lines replayed strictly through the embedded chess.js —
-  0 illegal moves, 0 non-canonical SANs; 4,183 chapterId refs, all resolving; 32 partials;
+- HEAD: `<this commit>` · `index.html` = 1,861,491 bytes (sha256 bfce36d2…)
+- Validation: 4,154 non-partial lines replayed strictly through the embedded chess.js —
+  0 illegal moves, 0 non-canonical SANs; 4,186 chapterId refs, all resolving; 32 partials;
   0 duplicate variation ids across courses. Custom-course invariants unchanged from rev 16
   (0 prefix/exact duplicates within the non-Quickstarter chapters AND within the
   Quickstarter itself; every Quickstarter line = its parent's full move list, 31/31,
   `source: "Quickstarter — same line as '<parent>'"`, link identical to parent's).
-- Custom course: 221 variations / 11 chapters (Unique Coverage 29), all chapters carry
+- Custom course: 224 variations / 12 chapters (Unique Coverage 29), all chapters carry
   `group:"Black Lion"`. The Black Lion course is 332 (its 5 legacy added lines removed).
 - **Stockfish in the container: `apt-get install -y stockfish` → `/usr/games/stockfish`
   (SF16); python-chess installs with `pip install chess --break-system-packages
@@ -61,7 +61,7 @@ Fetch it directly:
 | Black is Back: Old Benoni | 101 | explicit (12) |
 | The Madman's Philidor Defense (James Canty III) | 158 | explicit (10) |
 | Lifetime Repertoires: Stonewall Dutch (Simon Williams) | 520 | explicit (27) |
-| Cory's Custom Study Lines (all `added:true`, site:"custom") | 221 | explicit (11) |
+| Cory's Custom Study Lines (all `added:true`, site:"custom") | 224 | explicit (12) |
 | Lifetime Repertoires: Philidor Defense (GM Pepe Cuenca) | 1,598 | explicit (60 = the 32 course chapters + 28 `group:"Alternatives"` chapters); 643 lines labelled `| Alternative …` (rev 18), all in the Alternatives group since rev 21 |
 | The New Jobava London System (GM Simon Williams, Ginger GM; WHITE; `site:"gingergm"`) | 443 | explicit (36 = 20 course chapters + 16 `group:"Alternatives"` chapters); 374 trainable (254 main + 120 `| Alternative …`, all 120 in the Alternatives group since rev 20) + 69 info |
 
@@ -70,6 +70,10 @@ Fetch it directly:
 - **Free moves in review + Stockfish (rev 25):** after a drill, `Review moves` lets the pieces move
   (`trReviewMove()`, never scored) with `↩ Return` to the line. `#eng-box` = Stockfish from `engine/`,
   off by default, only on This Position and in review (`engVisible()`), never during a drill
+
+- **Rating of the last move (rev 27):** `#eng-move`, a row in `#eng-box` (Best / Excellent / Good / Inaccuracy /
+  Mistake / Miss / Blunder / Only move), only while the engine is on. A course's own move never shows a bad
+  rating as its label: it shows "Course move" plus the engine's opinion in words
 
 - **Course notes (rev 23): `💬 Notes` toggle (key A) + `#ann-box` panel + `#ann-svg` board arrows.
   The annotation TEXT IS NOT IN THIS REPO AND MUST NEVER BE** (licensed course material, public
@@ -110,36 +114,63 @@ Fetch it directly:
 
 ## CHANGE LOG (newest first)
 
-### 2026-12-24 (rev 26) — custom Black Lion audit: 3 move-order fixes, 7 note fixes
+### 2026-12-24 (rev 28) — trial chapter "Proposed Bishop e3 lines" (data only)
 
-**Cory's ask:** check the custom lines move by move for mistakes made when the two courses were
-spliced, ignoring moves the courses play on purpose.
+**Cory's ask:** before replacing the 9.Be3 (no h3) lines, add the proposed ones "into a new section" so he can run
+through them and see if he likes them. **TRIAL: nothing is replaced.** The ten Canty lines `9.Be3 #1`-`#10` and their
+two Quickstarter copies are untouched, so 9.Be3 has two answers in this course until he decides (9...Nf8 / 9...g5).
 
-**Audit (custom course vs The Black Lion + Madman's Philidor, by position):** 221 lines, 6,136 plies,
-2,014 distinct position+move pairs. 0 illegal. 1,880 pairs are a course move in that exact position.
-120 lines are identical to their linked course line, 58 are reordered but end in the same position,
-2 were rebuilt on purpose (rev 13), 9 are Cory's own / engine lines, 31 are Quickstarter copies, 1 is
-the read-me. The other 134 pairs went through SF16 (depth 20, suspects again with SF16 + SF19 lite).
+Added at the end of the custom course (chapter + 3 lines, `added:true`, ids are uuid5, no `link`):
+- `10.a5 Rg8, knight takes d4`: 9.Be3 g5 10.a5 Rg8 11.b4 exd4 12.Nxd4 Ne5 13.Bb3 h5 (ends like Risky Lion Theory #14)
+- `10.a5 Rg8, bishop takes d4`: … 11.b4 exd4 12.Bxd4 Ne5 (ends like Theory #15)
+- `10.d5 Nf8, knight goes around`: 9.Be3 g5 10.d5 Nf8 11.a5 Ng6 12.Nd2 Nf4
+- 10.h3 g4 needs no line: same position as `8.h3 #1` / `#7`.
 
-**The rule (Cory asked for a cue he can see):** no White pawn on h3 = g4 is for the KNIGHT, so with the
-bishop on e3 play ...Nf8 first (10.Nh4 Ng4! hits e3). h3 in = g4 is for the PAWN: ...g5, then ...g4 while
-the f3 knight is still there. Bishop kicked to h4 = ...Nf8 first, as before. Scored on all 21 custom
-positions where ...g5 and ...Nf8 compete: 18 fit before this rev, 19 after. The two left are course moves:
-`8.Be3` (9...g5; Williams also plays 9...Nf8 there, engine prefers it by 0.6) and `6.dxe5 #3` (0.1, free).
+Why: with the rook on h8 and the pawn on d4, 9...g5 and ...Nf8 allow dxe5, Nxe5! and Bd4. ...Rg8 stops it; after d5
+it is gone. Stockfish 16, Black's side: Rg8 lines about -1.5, the d5 line about -0.9, Canty's 9...Nf8 about -0.6.
+Cory chose this on purpose (simpler, keeps the attack). The "rev 26" drafts on the branch were never agreed or shipped.
 
-**Moves fixed (ids unchanged):**
-- `5.d5 #3` + Quickstarter copy: 9...g5 (-1.2) -> Canty's 9...Nf8 (-0.7), then ...g5. Same final position.
-- `5.Bd3` + Quickstarter copy: keeps 10...g5; 11.Re1 Nf8 (-0.7) -> 11...g4! 12.hxg4 Nxg4 (+0.2). Shorter line.
-- `5.d5 #1`: keeps 9...g5; 10.Be3 Nf8 (-0.7) -> 10...g4! 11.hxg4 Nxg4 (-0.3).
+**If he approves:** move these into chapter 3, remove `9.Be3 #1`-`#10` and the two Quickstarter copies, add the first
+line to the Quickstarter. If not: delete the chapter and its 3 lines.
 
-**Notes fixed (moves untouched):** the 6.dxe5 Bxf7+ notes (x4) said rook+pawn, it is rook + two pawns;
-Quickstarter 2.d3, 4.Be3 and 4.f4 described moves the line does not play.
+Checks: base = live raw rev 27 by SHA-256; taking the added text out gives the old `COURSES_DB` back byte for byte;
+4,154 lines, 0 illegal, 0 non-canonical, 32 partials, 4,186 refs, 0 duplicate ids. Real browser at 1250 and 375 px on
+a copy holding only this course: section shows, all three drills played to the end, 3/3 clean, no page errors.
 
-**Known:** course notes on a device are keyed by ply, so one borrowed comment in 5.d5 #3 (after move 10)
-can sit one move off until the notes file is rebuilt.
+### 2026-12-24 (rev 27) — Stockfish rates the last move (code only)
 
-**Checks:** base = live raw rev 25 by SHA-256; everything outside the custom course byte/deep-equal;
-4,151 lines replayed, 0 illegal, 0 non-canonical; 31/31 Quickstarter lines = parent; only 12 objects changed.
+(Rev 26 = the Black Lion move-order fixes on branch `claude/project-thread-tg6hn3`, not merged when this shipped.
+It changes only the `COURSES_DB` line, which this rev leaves byte-identical.)
+
+**Cory's ask:** with the engine running, say what the last move was, like Chess.com: good, bad, mistake,
+blunder, miss, excellent. Miss = a chance passed up that doesn't hurt you; blunder = hurts your own position.
+
+**Rules (`engGrade()`, pure, also at `CCE.engine.grade`):** scores become winning chances 0-1 for the side that
+moved (Lichess's published curve, capped at ±10 pawns, a mate = the cap). Rating = chances given away against the
+best move, with the limits in Chess.com's help article (8572705): < 0.02 Excellent, < 0.05 Good, < 0.10
+Inaccuracy, < 0.20 Mistake, else Blunder; Best = Stockfish's first choice. Not used: Brilliant, Great, Tricky, Book.
+- **Miss:** gave away ≥ 0.10, but the mover is < 0.10 worse off than before the opponent's last move (so the
+  opponent had just handed something over). Needs a third position, searched only for such moves.
+  Also: a mate in ≤ 5 missed while still winning.
+- Still clearly winning (≥ 0.75, about +3) is at most a Mistake. Walking into a mate in ≤ 5 is at least an
+  Inaccuracy, even when already lost.
+- **Course moves:** courses choose some moves on purpose that the engine dislikes. For a move the course teaches
+  (`engCourseMove()` = 'mine') an Inaccuracy or worse reads `Course move · engine: mistake, prefers …`. The other
+  side's moves keep the plain rating plus "in the course line".
+
+**When it shows:** `engNext()` decides what to search: board, quick look (depth 14 or 2 s) → position before,
+quick look → board, full search (as before: depth 20 or 6 s) → position before, full search. Stepping forward
+skips the "before" searches, they are already known. The rating waits for depth 14 on both and a clear margin
+from the Good/Inaccuracy/Mistake/Blunder limits, otherwise for both full searches; those may correct it once,
+then it is kept in `engRated`. Until then the row says "Rating 11… Nf8…". Engine off = none of this runs.
+
+**Checks:** base = live raw rev 25 by SHA-256; `COURSES_DB` and chess.js byte-identical. Rules: 19 cases, each for
+White and Black. In a real browser with the real engine: 20 known positions (mates given, missed and allowed,
+queens hung, taken and ignored, for both colours, stalemate, long won/lost). 57 random course positions: of the 44
+rated after the quick look, 43 kept their rating after the full search (counting Best/Excellent/Good as one).
+Drill at 1250 and 375 px, walk through lines at 1250 and 360 px: engine absent during the drill, no engine file requested before it is
+switched on, the box keeps its height, no sideways overflow, no rating changed twice.
+(A local browser does work in the container: npm `@sparticuz/chromium` + the global `playwright`.)
 
 ### 2026-12-22 (rev 25) — Free moves in review, and Stockfish in review + This Position
 

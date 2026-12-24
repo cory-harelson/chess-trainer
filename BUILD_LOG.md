@@ -39,7 +39,7 @@ Fetch it directly:
 ## CURRENT STATE — 2026-12-24 (rev 26)
 
 - Live: https://cory-harelson.github.io/chess-trainer/
-- HEAD: `<this commit>` · `index.html` = 1,848,779 bytes (sha256 1e822dd0…)
+- HEAD: `<this commit>` · `index.html` = 1,849,147 bytes (sha256 25bb87c5…)
 - Validation: 4,151 non-partial lines replayed strictly through the embedded chess.js —
   0 illegal moves, 0 non-canonical SANs; 4,183 chapterId refs, all resolving; 32 partials;
   0 duplicate variation ids across courses. Custom-course invariants unchanged from rev 16
@@ -110,7 +110,7 @@ Fetch it directly:
 
 ## CHANGE LOG (newest first)
 
-### 2026-12-24 (rev 26) — custom Black Lion audit: 3 lines back to Canty's move order, 7 note fixes
+### 2026-12-24 (rev 26) — custom Black Lion audit: 3 move-order fixes, 7 note fixes
 
 **Cory's ask:** check the custom lines move by move for mistakes made when the two courses were
 spliced, ignoring moves the courses play on purpose.
@@ -121,11 +121,16 @@ spliced, ignoring moves the courses play on purpose.
 2 were rebuilt on purpose (rev 13), 9 are Cory's own / engine lines, 31 are Quickstarter copies, 1 is
 the read-me. The other 134 pairs went through SF16 (depth 20, suspects again with SF16 + SF19 lite).
 
-**Moves fixed (rev 2026-08-23 "g5-first" swaps; same final position, ids unchanged):**
-- `5.Bd3`: 10...g5 11.Re1 Nf8 -> 10...Nf8 11.Re1 g5. The swap let 11...Nf8 (-0.71) miss 11...g4! (+0.32).
-- `5.d5 #3`: 9...g5 (-1.18) -> 9...Nf8 (-0.72); it also broke the read-me's own BE3 rule.
-- `5.d5 #1`: 9...g5 10.Be3 Nf8 (-0.72, misses 10...g4 -0.21) -> 9...Nf8 10.Be3 g5.
-- Names "(g5 first)" -> "(Nf8 first)"; Quickstarter copies of 5.Bd3 and 5.d5 #3 follow their parents.
+**The rule (Cory asked for a cue he can see):** no White pawn on h3 = g4 is for the KNIGHT, so with the
+bishop on e3 play ...Nf8 first (10.Nh4 Ng4! hits e3). h3 in = g4 is for the PAWN: ...g5, then ...g4 while
+the f3 knight is still there. Bishop kicked to h4 = ...Nf8 first, as before. Scored on all 21 custom
+positions where ...g5 and ...Nf8 compete: 18 fit before this rev, 19 after. The two left are course moves:
+`8.Be3` (9...g5; Williams also plays 9...Nf8 there, engine prefers it by 0.6) and `6.dxe5 #3` (0.1, free).
+
+**Moves fixed (ids unchanged):**
+- `5.d5 #3` + Quickstarter copy: 9...g5 (-1.2) -> Canty's 9...Nf8 (-0.7), then ...g5. Same final position.
+- `5.Bd3` + Quickstarter copy: keeps 10...g5; 11.Re1 Nf8 (-0.7) -> 11...g4! 12.hxg4 Nxg4 (+0.2). Shorter line.
+- `5.d5 #1`: keeps 9...g5; 10.Be3 Nf8 (-0.7) -> 10...g4! 11.hxg4 Nxg4 (-0.3).
 
 **Notes fixed (moves untouched):** the 6.dxe5 Bxf7+ notes (x4) said rook+pawn, it is rook + two pawns;
 Quickstarter 2.d3, 4.Be3 and 4.f4 described moves the line does not play.

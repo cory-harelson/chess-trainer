@@ -36,10 +36,10 @@ Fetch it directly:
 
 ---
 
-## CURRENT STATE — 2026-12-25 (rev 35)
+## CURRENT STATE — 2026-12-25 (rev 36)
 
 - Live: https://cory-harelson.github.io/chess-trainer/
-- HEAD: `<this commit>` · `index.html` = 2,020,889 bytes (sha256 4ebecf44…)
+- HEAD: `<this commit>` · `index.html` = 2,020,890 bytes (sha256 23a80198…)
 - Validation: 4,563 non-partial lines replayed strictly through the embedded chess.js —
   0 illegal moves, 0 non-canonical SANs; 4,595 chapterId refs, all resolving; 32 partials;
   0 duplicate variation ids across courses. Custom-course invariants unchanged from rev 16
@@ -126,6 +126,11 @@ Fetch it directly:
   line from the matches panel or All Sections (jumpStack snapshots, explorer tab only)
 
 ## CHANGE LOG (newest first)
+
+### 2026-12-25 (rev 36) — a miss flashes a clear red (one colour value)
+
+Seen on the live rev 35: the old half-transparent red (`rgba(212,60,48,.5)`) came out orange-brown on dark squares, too close
+to the new amber. `.sq.tr-wrong` is now `rgba(214,38,34,.78)`. Judge flash colours on both square colours in a real browser.
 
 ### 2026-12-25 (rev 35) — accepted moves flash amber, not green; quick first moves no longer upset a line (code only)
 

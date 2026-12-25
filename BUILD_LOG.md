@@ -36,10 +36,10 @@ Fetch it directly:
 
 ---
 
-## CURRENT STATE — 2026-12-24 (rev 31)
+## CURRENT STATE — 2026-12-24 (rev 32)
 
 - Live: https://cory-harelson.github.io/chess-trainer/
-- HEAD: `<this commit>` · `index.html` = 1,854,880 bytes (sha256 6ceb8133…)
+- HEAD: `<this commit>` · `index.html` = 1,854,986 bytes (sha256 9a2463f9…)
 - Validation: 4,143 non-partial lines replayed strictly through the embedded chess.js —
   0 illegal moves, 0 non-canonical SANs; 4,175 chapterId refs, all resolving; 32 partials;
   0 duplicate variation ids across courses. Custom-course invariants unchanged from rev 16
@@ -117,6 +117,19 @@ Fetch it directly:
   line from the matches panel or All Sections (jumpStack snapshots, explorer tab only)
 
 ## CHANGE LOG (newest first)
+
+### 2026-12-24 (rev 32) — 9.Nh4 with 11.Bf1: castle first
+
+**Cory's ask:** two 9.Nh4 lines castled at different times for no reason he could see; "Castle first."
+- Custom `9.Nh4 #1`, `#2` and the Quickstarter copy of #1: 11.Bf1 Nh5 12.Nf5 Bxf5 13.exf5 O-O → 11.Bf1 O-O 12.Nf5 Bxf5
+  13.exf5 Nh5. Same position after move 13, the rest untouched, the same Canty moves. The Quickstarter note got the cue.
+- Stockfish 16, Black's side: about -0.1 to -0.2 either way.
+- **Cory's rule for these lines:** the course wins over the computer. Only reorder moves, only to make lines easier to
+  remember, only where the order makes little difference, and only after he agrees.
+- Private notes are keyed by ply: a note on moves 11-13 of these lines can describe the old order.
+
+Checks: base = main rev 31 by SHA-256; only those 3 lines differ; 4,143 lines, 0 illegal, 0 non-canonical; Quickstarter
+line = its parent.
 
 ### 2026-12-24 (rev 31) — 2.d3 lines in the normal development order
 

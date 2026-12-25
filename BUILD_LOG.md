@@ -36,12 +36,12 @@ Fetch it directly:
 
 ---
 
-## CURRENT STATE — 2026-12-24 (rev 32)
+## CURRENT STATE — 2026-12-24 (rev 33)
 
 - Live: https://cory-harelson.github.io/chess-trainer/
-- HEAD: `<this commit>` · `index.html` = 1,854,986 bytes (sha256 9a2463f9…)
-- Validation: 4,143 non-partial lines replayed strictly through the embedded chess.js —
-  0 illegal moves, 0 non-canonical SANs; 4,175 chapterId refs, all resolving; 32 partials;
+- HEAD: `<this commit>` · `index.html` = 2,012,737 bytes (sha256 3ed004e1…)
+- Validation: 4,563 non-partial lines replayed strictly through the embedded chess.js —
+  0 illegal moves, 0 non-canonical SANs; 4,595 chapterId refs, all resolving; 32 partials;
   0 duplicate variation ids across courses. Custom-course invariants unchanged from rev 16
   (0 prefix/exact duplicates within the non-Quickstarter chapters AND within the
   Quickstarter itself; every Quickstarter line = its parent's full move list, 30/30,
@@ -52,7 +52,7 @@ Fetch it directly:
   (SF16); python-chess installs with `pip install chess --break-system-packages
   --only-binary :all:`** (the sdist build fails — the wheel works).
 
-**Courses (8) — ALL use explicit chapter structure:**
+**Courses (9) — ALL use explicit chapter structure:**
 
 | Course | Variations | Chapters |
 |---|---|---|
@@ -64,8 +64,15 @@ Fetch it directly:
 | Cory's Custom Study Lines (all `added:true`, site:"custom") | 213 | explicit (11) |
 | Lifetime Repertoires: Philidor Defense (GM Pepe Cuenca) | 1,598 | explicit (60 = the 32 course chapters + 28 `group:"Alternatives"` chapters); 643 lines labelled `| Alternative …` (rev 18), all in the Alternatives group since rev 21 |
 | The New Jobava London System (GM Simon Williams, Ginger GM; WHITE; `site:"gingergm"`) | 443 | explicit (36 = 20 course chapters + 16 `group:"Alternatives"` chapters); 374 trainable (254 main + 120 `| Alternative …`, all 120 in the Alternatives group since rev 20) + 69 info |
+| Silman's Complete Endgame Course (IM Jeremy Silman, presented by IM Alex Banzea; trained as White OR Black per line) | 420 | explicit (9 = Parts 1-9); 326 trainable + 94 info |
 
 **Features present in `index.html`:**
+
+- **Lines from any position (rev 33):** a variation may carry `fen` (start position), `side` (trained colour when it isn't the
+  course's), `ask: [a, b]` (only your moves from ply a to b are asked), `alt: {ply: "Kf5 Kg4"}` (other moves the course accepts:
+  never a miss) and `family` (list grouping). All optional; a line without them behaves as before. **Never write a bare
+  `new Chess()` for the board: use `newGame()`, and set `startFen` whenever `moveStack` is replaced by another line**
+- **Promotion choice (rev 33):** `promoAsk()`, everywhere on the board. It used to be always a queen
 
 - **End-of-line arrows (rev 29):** a variation may carry `end: { a: "Re5c4,Gc8g4", s: "Rg2", t: "the plan" }` (arrows,
   circled squares, a few words; same shorthand as a note). Shown on the line's last position in review and on
@@ -117,6 +124,36 @@ Fetch it directly:
   line from the matches panel or All Sections (jumpStack snapshots, explorer tab only)
 
 ## CHANGE LOG (newest first)
+
+### 2026-12-24 (rev 33) — NEW COURSE: Silman's Complete Endgame Course (420 lines), and lines that start from any position
+
+**Cory's ask:** add his new course "so that the different lines are in there so I can train them, and that it's organized in
+chapters just like the course".
+
+**Data.** chess.com course `41e74031-a471-4e30-be9d-730d515106df` (slug `…-199399`): 10 chapters, 500 entries, all fetched, 0 errors.
+- 326 trainable (135 LESSON + 191 PUZZLE) + 94 info (example games, demonstrations). Parts 1-9: 16, 10, 22, 40, 31, 42, 51, 29, 85.
+- Left out (80): 78 pages of pure text (one null move), "Entering the Square of the Pawn" (a null move, then a5) and
+  "The Deep Freeze … 1", a diagram without kings. The Introduction chapter is text only, so it has no lines and is not listed.
+- Names that occur in several parts carry the part: `Test 3 (Part 4)`. Everything else is the course's own heading.
+- Appended LAST (index 8), so paused sessions stay valid. **No course text in the repo**, only moves, positions, headings.
+
+**What endgames needed (code):**
+- `fen` + `side`: board, index, explorer, position filter, review, Return, session restore, move numbers and the engine all
+  start from the line's own position. 123 lines are trained as Black, with the board turned.
+- `alt` (201 lines, 1,112 moves): chess.com lists other moves it accepts ("alternativeMoves"). In an endgame many moves are
+  equally right, so playing one is NOT a miss: the app says so, then plays the course's own move and goes on.
+- `ask` (79 lines): chess.com stops asking after the key moves and shows the rest; `isLearnable` per ply. Same here.
+- Promotion choice: three lines need a bishop or a knight.
+- One-move lines (22) are trainable when they have a `fen`; from move 1 the old two-ply minimum stays.
+- `DROP_ALT`: two moves on chess.com's accepted list throw the win away (Stockfish 16, depth 50+, dead draw) and are not
+  accepted: a8=B+ in Test 6 (Part 5), Bb4 in Bishop and Pawn 4 (Part 7). Course moves themselves are untouched.
+- Extraction: `GetCourseTrainingForLearning` gives `startingPosition.fen`, `learnerColor`, `isLearnable`, `alternativeMoves`.
+  2 workers, 300 ms gap: 500 lines in about 3 minutes.
+
+**Checks:** base = live raw rev 32 by SHA-256; the other 8 courses are byte-identical. Every ply's position compared with chess.com's
+own: 0 differences. Whole DB: 4,563 lines, 0 illegal, 0 non-canonical, 4,595 refs, 0 duplicate ids. All 326 lines played to the end
+through the real page code (jsdom), plus misses, re-drill, accepted moves, review with free moves, Return, tab switches, session
+restore, position filter, and an older line. Then in a real browser (temporary `preview/` folder, PR #16, removed in this commit).
 
 ### 2026-12-24 (rev 32) — 9.Nh4 with 11.Bf1: castle first
 

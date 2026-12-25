@@ -36,10 +36,10 @@ Fetch it directly:
 
 ---
 
-## CURRENT STATE — 2026-12-24 (rev 33)
+## CURRENT STATE — 2026-12-24 (rev 34)
 
 - Live: https://cory-harelson.github.io/chess-trainer/
-- HEAD: `<this commit>` · `index.html` = 2,012,737 bytes (sha256 3ed004e1…)
+- HEAD: `<this commit>` · `index.html` = 2,019,697 bytes (sha256 886c821f…)
 - Validation: 4,563 non-partial lines replayed strictly through the embedded chess.js —
   0 illegal moves, 0 non-canonical SANs; 4,595 chapterId refs, all resolving; 32 partials;
   0 duplicate variation ids across courses. Custom-course invariants unchanged from rev 16
@@ -91,7 +91,9 @@ Fetch it directly:
   repo). Each device imports a private "cce-notes" JSON once (Notes ▸ Import notes file…), kept in
   IndexedDB `cce_notes` / store `kv` / key `notes`. Off by default; see the rev 23 entry for the
   toggle rules and the file format. Rev 24: the private file now covers ALL 8 courses (per-line,
-  ply-keyed sets + a per-course text table for the chess.com courses and the custom course)
+  ply-keyed sets + a per-course text table for the chess.com courses and the custom course).
+  Rev 34: all 9 courses (Silman added), plus text `pages` listed as READ rows in All Sections, inline diagrams and
+  bold in note text, a Bigger/Smaller link on the panel
 
 - Non-chess.com courses (rev 19): `chessLink()` returns `vv.link || course.link || null` when
   `course.site` is set and is not `"chess.com"`, so their lines show no bogus chess.com ↗ link.
@@ -124,6 +126,31 @@ Fetch it directly:
   line from the matches panel or All Sections (jumpStack snapshots, explorer tab only)
 
 ## CHANGE LOG (newest first)
+
+### 2026-12-24 (rev 34) — Silman's notes: text pages, small diagrams, bigger notes panel (code only)
+
+**Cory's ask:** "get all the explanation and notes into the notes feature in our trainer app" (Silman's endgame course).
+**No annotation text is in `index.html` or this log. Keep it that way** (16,941 note texts of all 9 courses checked: 0 in the page).
+`COURSES_DB` and chess.js are byte-identical to rev 33.
+
+**The private file** `chess-course-notes-all-9-courses.json` (Cory's Drive, 5.3 MB) = the Dec 11 file, its 8 courses
+unchanged, + Silman: 2,520 comments of all 500 entries (0 unplaced), 1,000+ arrows / circles / move marks, 128 diagrams.
+Same source and mapping as rev 24 (`GetCourseTrainingForLearning`; pre comment of ply j -> note j, post comment -> note j+1;
+`position.nags / arrows / highlights` -> `g` / `a` / `s`, SECONDARY = green, TERTIARY = red, QUATERNARY = yellow).
+
+**Notes file, additions to "cce-notes" v1 (older files stay valid):**
+- in any text `**x**` is bold and `[[<board part of a FEN> <w|b>]]` is a small diagram;
+- a course may carry `pages: [{id, n, ch, cn, b, f, t}]`: entries that are text only, so no line can carry them
+  (Silman: 80, the whole Introduction chapter among them). `b` = the line it comes before, '' = the end of its chapter.
+
+**Code:** `annText()` (bold + `annMini()` diagrams, plain HTML, never touches the board or a drill); pages are READ rows in
+All Sections where the course has them, tap to open, found by the search box, counted as "18 + 10 to read"; in the
+trainer the notes panel links the last page before the line ("Read: …", `annPageFor` / `annOpenPage`; the session stays);
+`Bigger / Smaller` on the panel (kept in `cce_notes_v1.tall`); when the note on the previous move is long the panel opens
+at the current move's note; a move with only a !/? mark now shows it. Without a notes file nothing changes on screen.
+
+**Checks:** jsdom: every note of all 420 lines shows on its own move (2,394 of 2,394), all 80 pages open, 128 diagrams have
+64 squares, 500 entries listed; notes stay off while drilling; rev 33 flow test 31/31 and all 326 drills pass again.
 
 ### 2026-12-24 (rev 33) — NEW COURSE: Silman's Complete Endgame Course (420 lines), and lines that start from any position
 

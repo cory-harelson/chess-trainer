@@ -39,7 +39,7 @@ Fetch it directly:
 ## CURRENT STATE — 2026-12-24 (rev 34)
 
 - Live: https://cory-harelson.github.io/chess-trainer/
-- HEAD: `<this commit>` · `index.html` = 2,019,697 bytes (sha256 886c821f…)
+- HEAD: `<this commit>` · `index.html` = 2,020,164 bytes (sha256 7b0303c6…)
 - Validation: 4,563 non-partial lines replayed strictly through the embedded chess.js —
   0 illegal moves, 0 non-canonical SANs; 4,595 chapterId refs, all resolving; 32 partials;
   0 duplicate variation ids across courses. Custom-course invariants unchanged from rev 16
@@ -139,7 +139,8 @@ Same source and mapping as rev 24 (`GetCourseTrainingForLearning`; pre comment o
 `position.nags / arrows / highlights` -> `g` / `a` / `s`, SECONDARY = green, TERTIARY = red, QUATERNARY = yellow).
 
 **Notes file, additions to "cce-notes" v1 (older files stay valid):**
-- in any text `**x**` is bold and `[[<board part of a FEN> <w|b>]]` is a small diagram;
+- in any text `**x**` is bold and `[[<board part of a FEN> <w|b|->]]` is a small diagram
+  (`-` = the course doesn't say who moves, so no caption);
 - a course may carry `pages: [{id, n, ch, cn, b, f, t}]`: entries that are text only, so no line can carry them
   (Silman: 80, the whole Introduction chapter among them). `b` = the line it comes before, '' = the end of its chapter.
 
@@ -148,6 +149,7 @@ All Sections where the course has them, tap to open, found by the search box, co
 trainer the notes panel links the last page before the line ("Read: …", `annPageFor` / `annOpenPage`; the session stays);
 `Bigger / Smaller` on the panel (kept in `cce_notes_v1.tall`); when the note on the previous move is long the panel opens
 at the current move's note; a move with only a !/? mark now shows it. Without a notes file nothing changes on screen.
+The panel's links are keyboard-reachable buttons (Tab, Enter).
 
 **Checks:** jsdom: every note of all 420 lines shows on its own move (2,394 of 2,394), all 80 pages open, 128 diagrams have
 64 squares, 500 entries listed; notes stay off while drilling; rev 33 flow test 31/31 and all 326 drills pass again.

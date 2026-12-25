@@ -4160,7 +4160,7 @@ document.getElementById('tr-new').onclick = function(){
 //   rev 24: a set with ply:1 keys its notes by ply count ("0" = before the first move) instead of
 //   by path (per-line sets, e.g. chess.com courses), and a note's t may be a number = index into
 //   the course's `texts` table (the same comment repeats across lines that share their first moves).
-//   rev 34: in any text **x** is bold and [[<fen board> <w|b>]] is a small diagram. A course may also carry
+//   rev 34: in any text **x** is bold and [[<fen board> <w|b|->]] is a small diagram (- = side to move not given). A course may also carry
 //   pages [{ id, n name, ch chapter id, cn chapter name, b id of the line it comes before ('' = the end of the
 //   chapter), f family, t text }]: its text-only entries. All Sections lists them (READ) where the course has them.
 var ANN = { courses: {} };
@@ -4283,12 +4283,12 @@ function annMini(fen) {     // a small static diagram: it never touches the boar
       h += '<i' + (im ? ' style="background-image:url(&quot;' + im + '&quot;)"' : '') + '></i>';
     });
   });
-  var kings = /k/.test(p[0]) && /K/.test(p[0]);
+  var kings = p[1] !== '-' && /k/.test(p[0]) && /K/.test(p[0]);
   return '<div class="mini"><div class="g">' + h + '</div>' + (kings ? '<div class="c">' + (p[1] === 'b' ? 'Black' : 'White') + ' to move</div>' : '') + '</div>';
 }
 function annText(t) {
   return escapeHtml(t).replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>')
-    .replace(/\n*\[\[([1-8KQRBNPkqrbnp\/]+ [wb])\]\]\n*/g, function(_, f){ return annMini(f); });
+    .replace(/\n*\[\[([1-8KQRBNPkqrbnp\/]+ [wb-])\]\]\n*/g, function(_, f){ return annMini(f); });
 }
 function annPages(course) { var a = ANN.courses[course.id]; return (a && a.pages) || []; }
 // The last text page the course has before a line, in the same chapter
@@ -4397,7 +4397,7 @@ function annRender() {
     h += '<div class="ann-none">' + (info.course ? 'No notes for <b>' + escapeHtml(info.course) + '</b> on this device.'
         : 'No course notes on this device yet.') +
       ' The notes are not part of the public app, so each device loads them once from your private notes file. ' +
-      '<a data-ann="import">Import notes file&hellip;</a></div>';
+      '<a role="button" tabindex="0" data-ann="import">Import notes file&hellip;</a></div>';
   } else {
     var shown = 0;
     info.list.forEach(function(e){
@@ -4413,17 +4413,17 @@ function annRender() {
       : (inTrainer ? 'No note on the last two moves.' : 'No note for this position.') +
       ' &#9664; &#9654; step through the moves to read the others.</div>');
     var tl = annTrainerLine(), pg = tl && annPageFor(DB.courses[tl.c], tl.v);
-    if (pg) h += '<div class="ann-foot"><a data-ann="page" data-page="' + pg.id + '">Read: ' + escapeHtml(pg.n) + '</a></div>';
+    if (pg) h += '<div class="ann-foot"><a role="button" tabindex="0" data-ann="page" data-page="' + pg.id + '">Read: ' + escapeHtml(pg.n) + '</a></div>';
     if (!inTrainer) h += '<div class="ann-foot">' + (annAskRemove
-        ? 'Remove all notes from this device? <a data-ann="remove-yes">Yes, remove</a> &middot; <a data-ann="remove-no">No</a>'
-        : '<a data-ann="import">Import notes file&hellip;</a> &middot; <a data-ann="remove">Remove notes</a>') + '</div>';
+        ? 'Remove all notes from this device? <a role="button" tabindex="0" data-ann="remove-yes">Yes, remove</a> &middot; <a role="button" tabindex="0" data-ann="remove-no">No</a>'
+        : '<a role="button" tabindex="0" data-ann="import">Import notes file&hellip;</a> &middot; <a role="button" tabindex="0" data-ann="remove">Remove notes</a>') + '</div>';
   }
   box.classList.toggle('tall', !!annPref.tall);
   box.innerHTML = h;
   box.style.display = '';
   if (annPref.tall || box.scrollHeight > box.clientHeight + 4) {
     var mo = document.createElement('div');
-    mo.className = 'ann-more'; mo.setAttribute('data-ann', 'tall');
+    mo.className = 'ann-more'; mo.setAttribute('data-ann', 'tall'); mo.setAttribute('role', 'button'); mo.tabIndex = 0;
     mo.innerHTML = annPref.tall ? 'Smaller &#9652;' : 'Bigger &#9662;';
     box.appendChild(mo);
   }
@@ -4446,6 +4446,9 @@ document.getElementById('ann-box').addEventListener('click', function(e){
     ANN = { courses: {} }; annAskRemove = false;
     annStore(function(){ annSay('Notes removed from this device.'); annRender(); if (activeTab === 'sections') renderSections(); });
   }
+});
+document.getElementById('ann-box').addEventListener('keydown', function(e){
+  if (e.key === 'Enter' && e.target.getAttribute('data-ann')) { e.preventDefault(); e.stopPropagation(); e.target.click(); }
 });
 document.getElementById('ann-file').onchange = function(e){
   var f = e.target.files && e.target.files[0];

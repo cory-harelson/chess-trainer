@@ -243,11 +243,27 @@
   .ann-alt b { color: var(--dim); }
   .ann-alt .mt { color: #e6c98a; font-weight: 600; }
   .ann-none { color: var(--dim); }
+  .ann-more { position: sticky; bottom: -8px; margin: 0 -10px -8px; padding: 4px 10px 6px; text-align: center; font-size: 12px;
+    background: var(--panel); border-top: 1px solid #45423e; color: var(--link); cursor: pointer; }
+  #ann-box.tall { max-height: 60vh; }
+  .mini { margin: 6px 0 8px; width: 184px; }
+  .mini .g { display: grid; grid-template-columns: repeat(8, 1fr); width: 184px; height: 184px; border-radius: 4px; overflow: hidden; }
+  .mini .g i { background-size: contain; background-repeat: no-repeat; background-position: center; }
+  .mini .g i:nth-child(16n+1), .mini .g i:nth-child(16n+3), .mini .g i:nth-child(16n+5), .mini .g i:nth-child(16n+7),
+  .mini .g i:nth-child(16n+10), .mini .g i:nth-child(16n+12), .mini .g i:nth-child(16n+14), .mini .g i:nth-child(16n+16) { background-color: var(--light-sq); }
+  .mini .g i:nth-child(16n+2), .mini .g i:nth-child(16n+4), .mini .g i:nth-child(16n+6), .mini .g i:nth-child(16n+8),
+  .mini .g i:nth-child(16n+9), .mini .g i:nth-child(16n+11), .mini .g i:nth-child(16n+13), .mini .g i:nth-child(16n+15) { background-color: var(--dark-sq); }
+  .mini .c { font-size: 11px; color: var(--dim); text-align: center; margin-top: 2px; }
+  .read-badge { background: #2c6f9c; color: #fff; font-size: 10px; font-weight: 800; border-radius: 4px; padding: 2px 5px; flex: 0 0 auto; }
+  .secpage { white-space: pre-line; overflow-wrap: anywhere; font-size: 14px; line-height: 1.55; margin: 2px 6px 12px; padding: 10px 12px;
+    border-left: 3px solid var(--link); background: var(--panel2); border-radius: 6px; }
+  .secpage .mini { white-space: normal; }
   .ann-foot { font-size: 11.5px; color: var(--dim); margin-top: 6px; }
   .ann-foot a, .ann-none a { color: var(--link); cursor: pointer; text-decoration: underline; }
   @media (max-width: 700px) {
     /* fixed height on phones: the panel must not make the trainer controls jump from move to move */
     #ann-box { margin-left: 6px; margin-right: 6px; max-width: calc(100vw - 12px); height: 132px; max-height: none; }
+    #ann-box.tall { height: 52vh; max-height: none; }
     /* keep the whole button row on one line on a phone (and never wider than the screen) */
     #controls { gap: 6px; max-width: calc(100vw - 12px); }
     #controls button { padding: 10px 11px; }
@@ -2645,6 +2661,7 @@ function escapeHtml(s) {
 // Mirrors the trainer picker's hierarchy: course ▸ chapter ▸ name-family group ▸ lines.
 // Everything starts collapsed; searching force-expands (like the trainer picker).
 var secCollapse = {};
+var secPageOpen = {};    // text pages opened in the list (rev 34; the text itself lives in the private notes)
 var secChapCache = {};   // courseIdx -> trComputeChapters result (static per load)
 function renderSections() {
   var q = document.getElementById('search').value.trim().toLowerCase();
@@ -2675,6 +2692,18 @@ function renderSections() {
     shownCt++;
     var it = document.createElement('div');
     it.className = 'secitem d' + depth;
+    if (v.page) {
+      it.innerHTML = '<span class="read-badge">READ</span><span>' + escapeHtml(v.name) + '</span>';
+      it.setAttribute('data-page', v.id);
+      it.onclick = function(){ secPageOpen[v.id] = !secPageOpen[v.id]; renderSections(); };
+      list.appendChild(it);
+      if (secPageOpen[v.id]) {
+        var pg = document.createElement('div');
+        pg.className = 'secpage'; pg.innerHTML = annText(v.page.t);
+        list.appendChild(pg);
+      }
+      return;
+    }
     var badge = v.info ? '<span class="info-badge">INFO</span> ' : '';
     if (v.added) badge += '<span class="added-badge" title="Not part of the original course' +
       (v.source ? ' &mdash; ' + escapeHtml(v.source) : '') + '">ADDED</span> ';
@@ -2700,17 +2729,31 @@ function renderSections() {
 
   DB.courses.forEach(function(course, c){
     var chaps = secChapCache[c] || (secChapCache[c] = trComputeChapters(course));
-    var items = [];
+    var items = [], pagesAt = {};
+    function addPage(p) {
+      if (q && (p.n + ' ' + p.t).toLowerCase().indexOf(q) === -1) return;
+      items.push({ v: { id: p.id, name: p.n, page: p, family: p.f || '\u0001' + p.id }, chap: p.cn });
+    }
+    annPages(course).forEach(function(p){
+      var k = p.b || ((course.chapters || []).some(function(ch){ return ch.id === p.ch; }) ? 'end:' + p.ch : '');
+      if (k) (pagesAt[k] = pagesAt[k] || []).push(p); else addPage(p);      // a chapter without lines (the introduction)
+    });
     course.variations.forEach(function(v, vi){
+      if (pagesAt[v.id]) pagesAt[v.id].forEach(addPage);
       if (q) {
         var hay = v.name.toLowerCase() + ' ' + v.moves.join(' ').toLowerCase() + ' ' + (v.note || '').toLowerCase() + (v.flag ? ' flag:' + v.flag : '');
         if (hay.indexOf(q) === -1) return;
       }
       items.push({ v: v, chap: chaps[vi] });
     });
+    Object.keys(pagesAt).forEach(function(k){ if (k.indexOf('end:') === 0) pagesAt[k].forEach(addPage); });   // grouped by chapter below
     if (!items.length) return;
+    function secCount(its) {
+      var np = its.filter(function(x){ return x.v.page; }).length, nl = its.length - np;
+      return !np ? nl : (nl ? nl + ' + ' : '') + np + ' to read';
+    }
 
-    var chdr = mkSecHdr('tr-chdr', course.name, items.length, 'c:' + c);
+    var chdr = mkSecHdr('tr-chdr', course.name, secCount(items), 'c:' + c);
     list.appendChild(chdr);
     if (!chdr._open) return;
 
@@ -2746,7 +2789,7 @@ function renderSections() {
         var restT = dispT.slice(o.g.length).replace(/^[\s:\-\u2013]+/, '');
         if (restT) dispT = restT;
       }
-      var hh = mkSecHdr('tr-hhdr' + (ind ? ' ind' : ''), dispT, h.items.length, 'h:' + c + ':' + h.title);
+      var hh = mkSecHdr('tr-hhdr' + (ind ? ' ind' : ''), dispT, secCount(h.items), 'h:' + c + ':' + h.title);
       list.appendChild(hh);
       if (!hh._open) return;
       // name-family groups within the chapter (same grouping as the trainer picker)
@@ -2765,7 +2808,7 @@ function renderSections() {
           if (rest) disp = rest;
         }
         disp = disp.replace(/[\s:\-\u2013]+$/, '') || g.key;
-        var gh = mkSecHdr('tr-ghdr' + (ind ? ' ind' : ''), disp, g.items.length, 'g:' + c + ':' + h.title + ':' + g.key);
+        var gh = mkSecHdr('tr-ghdr' + (ind ? ' ind' : ''), disp, secCount(g.items), 'g:' + c + ':' + h.title + ':' + g.key);
         list.appendChild(gh);
         if (gh._open) g.items.forEach(function(it){ mkItem(course, it.v, ind ? 4 : 3); });
       });
@@ -4117,6 +4160,9 @@ document.getElementById('tr-new').onclick = function(){
 //   rev 24: a set with ply:1 keys its notes by ply count ("0" = before the first move) instead of
 //   by path (per-line sets, e.g. chess.com courses), and a note's t may be a number = index into
 //   the course's `texts` table (the same comment repeats across lines that share their first moves).
+//   rev 34: in any text **x** is bold and [[<fen board> <w|b>]] is a small diagram. A course may also carry
+//   pages [{ id, n name, ch chapter id, cn chapter name, b id of the line it comes before ('' = the end of the
+//   chapter), f family, t text }]: its text-only entries. All Sections lists them (READ) where the course has them.
 var ANN = { courses: {} };
 var annPref = (function(){ try { return JSON.parse(localStorage.getItem('cce_notes_v1')) || {}; } catch(e) { return {}; } })();
 var annLineOn = false;      // switched on during a line: lasts until the next line starts
@@ -4137,7 +4183,7 @@ function annIdb(mode, fn, done) {
   } catch(e) { done(undefined, true); }
 }
 function annLoad() {
-  annIdb('readonly', function(s){ return s.get('notes'); }, function(v){ if (v && v.courses) { ANN = v; annRender(); } });
+  annIdb('readonly', function(s){ return s.get('notes'); }, function(v){ if (v && v.courses) { ANN = v; annRender(); if (activeTab === 'sections') renderSections(); } });
 }
 function annStore(cb) { annIdb('readwrite', function(s){ return s.put(ANN, 'notes'); }, function(_, err){ cb(!err); }); }
 function annImportText(txt, cb) {
@@ -4151,7 +4197,7 @@ function annImportText(txt, cb) {
   });
   annStore(function(ok){
     annSay((ok ? 'Notes loaded for ' : 'Notes loaded for this visit only (this browser would not save them): ') + names.join(', ') + '.');
-    annRender(); if (cb) cb(ok);
+    annRender(); if (activeTab === 'sections') renderSections(); if (cb) cb(ok);
   });
 }
 function annSetFor(c, v) {
@@ -4228,6 +4274,48 @@ function annCollect() {
   out.forEach(function(e2){ if (e2.lines > 1) e2.src += ' (+' + (e2.lines - 1) + ' more line' + (e2.lines === 2 ? '' : 's') + ')'; });
   return { loaded: Object.keys(ANN.courses).length > 0, course: '', list: out, more: more };
 }
+function annMini(fen) {     // a small static diagram: it never touches the board or a running drill
+  var p = fen.split(' '), h = '';
+  p[0].split('/').forEach(function(r){
+    r.split('').forEach(function(ch){
+      if (ch >= '1' && ch <= '8') { for (var k = +ch; k > 0; k--) h += '<i></i>'; return; }
+      var lo = ch.toLowerCase(), im = PIECE_IMG[(ch === lo ? 'b' : 'w') + lo];
+      h += '<i' + (im ? ' style="background-image:url(&quot;' + im + '&quot;)"' : '') + '></i>';
+    });
+  });
+  var kings = /k/.test(p[0]) && /K/.test(p[0]);
+  return '<div class="mini"><div class="g">' + h + '</div>' + (kings ? '<div class="c">' + (p[1] === 'b' ? 'Black' : 'White') + ' to move</div>' : '') + '</div>';
+}
+function annText(t) {
+  return escapeHtml(t).replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>')
+    .replace(/\n*\[\[([1-8KQRBNPkqrbnp\/]+ [wb])\]\]\n*/g, function(_, f){ return annMini(f); });
+}
+function annPages(course) { var a = ANN.courses[course.id]; return (a && a.pages) || []; }
+// The last text page the course has before a line, in the same chapter
+function annPageFor(course, v) {
+  var pg = annPages(course), by = {}, vs = course.variations;
+  if (!pg.length) return null;
+  pg.forEach(function(p){ if (p.b) by[p.b] = p; });     // several before one line: the last one wins
+  for (var i = v; i >= 0 && vs[i].chapterId === vs[v].chapterId; i--) if (by[vs[i].id]) return by[vs[i].id];
+  return null;
+}
+function annOpenPage(id) {
+  DB.courses.forEach(function(course, c){
+    annPages(course).forEach(function(p){
+      if (p.id !== id) return;
+      secCollapse['c:' + c] = secCollapse['h:' + c + ':' + p.cn] = true;
+      if (p.f) secCollapse['g:' + c + ':' + p.cn + ':' + p.f] = true;
+      secPageOpen = {}; secPageOpen[id] = true;
+      document.getElementById('search').value = '';
+      switchTab('sections');
+      var el = document.querySelector('.secitem[data-page="' + id + '"]'), box = document.getElementById('panel');
+      if (!el) return;
+      if (box.scrollHeight > box.clientHeight + 4 && getComputedStyle(box).overflowY !== 'visible')
+        box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top - 6;
+      if (window.innerWidth <= 700) el.scrollIntoView();
+    });
+  });
+}
 function annMovetext(s) {   // PGN movetext: moves highlighted, {comments} as prose
   return '<span class="mt">' + escapeHtml(s).replace(/\{([^}]*)\}/g, '</span>$1<span class="mt">') + '</span>';
 }
@@ -4235,7 +4323,7 @@ function annItemHtml(label, n, cls) {
   var h = '<div class="ann-item' + (cls ? ' ' + cls : '') + '">';
   if (label) h += '<span class="ann-mv">' + escapeHtml(label + (n.g || '')) + '</span>';
   if (n.e) h += '<span class="ann-ev">' + escapeHtml(n.e) + '</span>';
-  if (n.t) h += '<span class="tx">' + escapeHtml(n.t) + '</span>';
+  if (n.t) h += '<span class="tx">' + annText(n.t) + '</span>';
   else if (!annHasText(n) && (n.a || n.s)) h += '<span class="ann-none">arrows on the board</span>';
   (n.x || []).forEach(function(x){ h += '<div class="ann-alt"><b>Instead:</b> ' + annMovetext(x) + '</div>'; });
   if (n.c) h += '<div class="ann-alt"><b>The course goes on:</b> ' + annMovetext(n.c) + '</div>';
@@ -4314,8 +4402,9 @@ function annRender() {
     var shown = 0;
     info.list.forEach(function(e){
       if (e.prev && annHasText(e.prev)) { h += annItemHtml(fmtPly(ptr - 2, moveStack[ptr - 2]), e.prev, 'prev'); shown++; }
-      if (e.cur && (annHasText(e.cur) || e.cur.a || e.cur.s || e.cur.e || (e.cur.m && e.cur.m.length))) {
+      if (e.cur && (annHasText(e.cur) || e.cur.a || e.cur.s || e.cur.e || e.cur.g || (e.cur.m && e.cur.m.length))) {
         if (e.src) h += '<span class="ann-src">' + escapeHtml(e.src) + '</span>';
+        else h += '<span id="ann-cur"></span>';
         h += annItemHtml(ptr > 0 ? fmtPly(ptr - 1, moveStack[ptr - 1]) : '', e.cur, ''); shown++;
       }
     });
@@ -4323,13 +4412,25 @@ function annRender() {
     if (!shown) h += '<div class="ann-none">' + (info.off ? 'These are your own moves, so the course has no note here. &#8617; Return goes back to the line.</div>'
       : (inTrainer ? 'No note on the last two moves.' : 'No note for this position.') +
       ' &#9664; &#9654; step through the moves to read the others.</div>');
+    var tl = annTrainerLine(), pg = tl && annPageFor(DB.courses[tl.c], tl.v);
+    if (pg) h += '<div class="ann-foot"><a data-ann="page" data-page="' + pg.id + '">Read: ' + escapeHtml(pg.n) + '</a></div>';
     if (!inTrainer) h += '<div class="ann-foot">' + (annAskRemove
         ? 'Remove all notes from this device? <a data-ann="remove-yes">Yes, remove</a> &middot; <a data-ann="remove-no">No</a>'
         : '<a data-ann="import">Import notes file&hellip;</a> &middot; <a data-ann="remove">Remove notes</a>') + '</div>';
   }
+  box.classList.toggle('tall', !!annPref.tall);
   box.innerHTML = h;
   box.style.display = '';
+  if (annPref.tall || box.scrollHeight > box.clientHeight + 4) {
+    var mo = document.createElement('div');
+    mo.className = 'ann-more'; mo.setAttribute('data-ann', 'tall');
+    mo.innerHTML = annPref.tall ? 'Smaller &#9652;' : 'Bigger &#9662;';
+    box.appendChild(mo);
+  }
+  // the previous move's note comes first; when it is long, start at this move's note instead (scroll up for the other)
+  var cu = document.getElementById('ann-cur');
   box.scrollTop = 0;
+  if (cu && cu.parentNode === box) { var dy = cu.getBoundingClientRect().top - box.getBoundingClientRect().top; if (dy > box.clientHeight * 0.4) box.scrollTop = dy - 6; }
   annDraw(annPlusEnd(info.loaded && first ? first.cur : null));
 }
 document.getElementById('btn-notes').onclick = annToggle;
@@ -4337,11 +4438,13 @@ document.getElementById('ann-box').addEventListener('click', function(e){
   var act = e.target && e.target.getAttribute && e.target.getAttribute('data-ann');
   if (!act) return;
   if (act === 'import') document.getElementById('ann-file').click();
+  else if (act === 'tall') { annPref.tall = !annPref.tall; annSavePref(); annRender(); }
+  else if (act === 'page') annOpenPage(e.target.getAttribute('data-page'));
   else if (act === 'remove') { annAskRemove = true; annRender(); }
   else if (act === 'remove-no') { annAskRemove = false; annRender(); }
   else if (act === 'remove-yes') {
     ANN = { courses: {} }; annAskRemove = false;
-    annStore(function(){ annSay('Notes removed from this device.'); annRender(); });
+    annStore(function(){ annSay('Notes removed from this device.'); annRender(); if (activeTab === 'sections') renderSections(); });
   }
 });
 document.getElementById('ann-file').onchange = function(e){

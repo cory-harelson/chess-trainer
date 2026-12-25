@@ -39,7 +39,7 @@ Fetch it directly:
 ## CURRENT STATE — 2026-12-24 (rev 34)
 
 - Live: https://cory-harelson.github.io/chess-trainer/
-- HEAD: `<this commit>` · `index.html` = 2,020,164 bytes (sha256 7b0303c6…)
+- HEAD: `<this commit>` · `index.html` = 2,020,362 bytes (sha256 606ffc80…)
 - Validation: 4,563 non-partial lines replayed strictly through the embedded chess.js —
   0 illegal moves, 0 non-canonical SANs; 4,595 chapterId refs, all resolving; 32 partials;
   0 duplicate variation ids across courses. Custom-course invariants unchanged from rev 16
@@ -150,6 +150,8 @@ trainer the notes panel links the last page before the line ("Read: …", `annPa
 `Bigger / Smaller` on the panel (kept in `cce_notes_v1.tall`); when the note on the previous move is long the panel opens
 at the current move's note; a move with only a !/? mark now shows it. Without a notes file nothing changes on screen.
 The panel's links are keyboard-reachable buttons (Tab, Enter).
+Also fixed: the note before a line's first move was labelled "6… undefined" after that move; an import that starts before the
+saved notes have loaded now waits for them instead of replacing them.
 
 **Checks:** jsdom: every note of all 420 lines shows on its own move (2,394 of 2,394), all 80 pages open, 128 diagrams have
 64 squares, 500 entries listed; notes stay off while drilling; rev 33 flow test 31/31 and all 326 drills pass again.

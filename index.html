@@ -4168,7 +4168,7 @@ var annPref = (function(){ try { return JSON.parse(localStorage.getItem('cce_not
 var annLineOn = false;      // switched on during a line: lasts until the next line starts
 var annMsg = '', annMsgAt = '';   // one-off status line (import result); cleared when the position changes
 function annSay(m) { annMsg = m; annMsgAt = moveStack.slice(0, ptr).join(' '); }
-var annAskRemove = false;
+var annAskRemove = false, annLoaded = false;
 function annSavePref() { try { localStorage.setItem('cce_notes_v1', JSON.stringify(annPref)); } catch(e) {} }
 function annIdb(mode, fn, done) {
   try {
@@ -4183,10 +4183,14 @@ function annIdb(mode, fn, done) {
   } catch(e) { done(undefined, true); }
 }
 function annLoad() {
-  annIdb('readonly', function(s){ return s.get('notes'); }, function(v){ if (v && v.courses) { ANN = v; annRender(); if (activeTab === 'sections') renderSections(); } });
+  annIdb('readonly', function(s){ return s.get('notes'); }, function(v){
+    annLoaded = true;
+    if (v && v.courses) { ANN = v; annRender(); if (activeTab === 'sections') renderSections(); }
+  });
 }
 function annStore(cb) { annIdb('readwrite', function(s){ return s.put(ANN, 'notes'); }, function(_, err){ cb(!err); }); }
 function annImportText(txt, cb) {
+  if (!annLoaded) { setTimeout(function(){ annImportText(txt, cb); }, 100); return; }   // never save over notes that are still loading
   var d; try { d = JSON.parse(txt); } catch(e) { d = null; }
   if (!d || d.format !== 'cce-notes' || !d.courses) {
     annSay('That file is not a notes file for this app.'); annRender(); if (cb) cb(false); return;
@@ -4401,7 +4405,7 @@ function annRender() {
   } else {
     var shown = 0;
     info.list.forEach(function(e){
-      if (e.prev && annHasText(e.prev)) { h += annItemHtml(fmtPly(ptr - 2, moveStack[ptr - 2]), e.prev, 'prev'); shown++; }
+      if (e.prev && annHasText(e.prev)) { h += annItemHtml(ptr > 1 ? fmtPly(ptr - 2, moveStack[ptr - 2]) : '', e.prev, 'prev'); shown++; }
       if (e.cur && (annHasText(e.cur) || e.cur.a || e.cur.s || e.cur.e || e.cur.g || (e.cur.m && e.cur.m.length))) {
         if (e.src) h += '<span class="ann-src">' + escapeHtml(e.src) + '</span>';
         else h += '<span id="ann-cur"></span>';

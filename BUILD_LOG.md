@@ -36,10 +36,10 @@ Fetch it directly:
 
 ---
 
-## CURRENT STATE — 2026-12-24 (rev 34)
+## CURRENT STATE — 2026-12-25 (rev 35)
 
 - Live: https://cory-harelson.github.io/chess-trainer/
-- HEAD: `<this commit>` · `index.html` = 2,020,362 bytes (sha256 606ffc80…)
+- HEAD: `<this commit>` · `index.html` = 2,020,889 bytes (sha256 4ebecf44…)
 - Validation: 4,563 non-partial lines replayed strictly through the embedded chess.js —
   0 illegal moves, 0 non-canonical SANs; 4,595 chapterId refs, all resolving; 32 partials;
   0 duplicate variation ids across courses. Custom-course invariants unchanged from rev 16
@@ -126,6 +126,23 @@ Fetch it directly:
   line from the matches panel or All Sections (jumpStack snapshots, explorer tab only)
 
 ## CHANGE LOG (newest first)
+
+### 2026-12-25 (rev 35) — accepted moves flash amber, not green; quick first moves no longer upset a line (code only)
+
+**Cory's report:** a wrong first move in a Silman line flashed green instead of red.
+
+**Cause:** a really wrong move always flashed red (checked by click and drag, White and Black). The green ones are `alt` moves:
+other moves the course accepts (rev 33), 128 of the 326 lines have one on the first move. They used the same green as the
+course's own move, and the board then took the move back and played another one.
+**Now green = the course's move, red = a miss, amber (`tr-alt`) = works too but isn't the course's move**, with the status line saying
+so; the course's move is then shown in blue, like after a miss. Still not counted as a miss. Keep these four apart.
+
+**Found on the way, older than Silman:** in lines where your side moves first, a move made within 450 ms of the line starting
+(before "Your move") ran the opponent's step twice: the app then played your next move for you, or got one move out of step.
+`trPlayLine()`'s delayed step now does nothing once you have moved. 0 of 24 lines ran right before, all do now.
+
+**Checks:** jsdom, wrong / right / accepted moves on first and second asked move, click and drag, opening and Silman lines: colors as
+above; rev 33 flow test 31/31, all 326 drills pass. `COURSES_DB` byte-identical to rev 34.
 
 ### 2026-12-24 (rev 34) — Silman's notes: text pages, small diagrams, bigger notes panel (code only)
 

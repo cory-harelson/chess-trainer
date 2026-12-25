@@ -149,6 +149,7 @@
     margin-bottom: 8px; background: var(--panel2); min-height: 41px; }
   #tr-status.good { background: #3c5a2e; }
   #tr-status.bad { background: #5e2f28; }
+  #tr-status.alt { background: #6b4a14; }
   #tr-progress { font-size: 12.5px; color: var(--dim); margin-bottom: 6px; }
   #tr-bar { height: 6px; background: var(--panel2); border-radius: 3px; overflow: hidden; margin-bottom: 10px; }
   #tr-barfill { height: 100%; background: var(--accent); width: 0%; transition: width .3s; }
@@ -195,6 +196,7 @@
   #tr-ov-plan { font-size: 13.5px; line-height: 1.4; padding: 7px 10px; border-radius: 8px; background: var(--panel2); }
   .sq.tr-wrong::after { content: ""; position: absolute; inset: 0; background: rgba(212,60,48,.5); pointer-events: none; }
   .sq.tr-good::after { content: ""; position: absolute; inset: 0; background: rgba(129,182,76,.45); pointer-events: none; }
+  .sq.tr-alt::after { content: ""; position: absolute; inset: 0; background: rgba(240,165,30,.62); pointer-events: none; }
   .sq.tr-show::after { content: ""; position: absolute; inset: 0; background: rgba(84,150,220,.5); pointer-events: none; }
   button:disabled { opacity: .45; cursor: default; }
   #loading { position: fixed; inset: 0; background: var(--bg); display: flex; align-items: center;
@@ -2312,7 +2314,7 @@ function renderPosition() {
     var old = el.querySelector('.piece'); if (old) old.remove();
     var dot = el.querySelector('.dot'); if (dot) dot.remove();
     var ring = el.querySelector('.ring'); if (ring) ring.remove();
-    el.classList.remove('lastmove','selected','tr-wrong','tr-good','tr-show');
+    el.classList.remove('lastmove','selected','tr-wrong','tr-good','tr-alt','tr-show');
   });
   for (var r = 0; r < 8; r++) for (var f = 0; f < 8; f++) {
     var pc = b[r][f];
@@ -3551,7 +3553,9 @@ function trPlayLine(li) {
   renderSession();
   setStatus('', startPly ? 'Picking up mid-line — get ready…' : 'Get ready…');
   trSnapSave();
-  later(450, trMaybeOpponent);
+  later(450, function(){   // your first move can come before this: then trUserMove() is already running the line
+    if (play && play.phase === 'line' && play.ply === startPly && !play.lock) trMaybeOpponent();
+  });
 }
 function trApply(san, cls, noAnim) {
   trSyncLive();
@@ -3598,8 +3602,8 @@ function trUserMove(from, to, noAnim, promo) {
   var ok = sanEq(m.san, expected);
   trSession.attempts++;
   game.undo();
-  var right = function(noAnim2){
-    trApply(expected, 'tr-good', noAnim2);
+  var right = function(noAnim2, cls){
+    trApply(expected, cls || 'tr-good', noAnim2);
     if (isLine) {
       play.ply++;
       renderSessHead();
@@ -3615,19 +3619,20 @@ function trUserMove(from, to, noAnim, promo) {
     trSession.correct++;
     right(noAnim);
   } else if (trAltOk(L, atPly, m.san)) {
-    // the course accepts this move too: not a miss. Show it, then go on with the course's own move.
+    // the course accepts this move too: not a miss, but not the course's move either, so it never flashes green
+    // (green = the course's move, red = a miss, amber = also works). Then the course's own move is shown in blue.
     trSession.correct++;
     play.lock = true;
     var am = game.move({ from: from, to: to, promotion: promo });
     renderPosition();
-    markSq(am.from, 'tr-good'); markSq(am.to, 'tr-good');
-    setStatus('good', '✓ ' + am.san + ' is right too. The course plays <b>' + fmtPly(atPly, expected) + '</b>.');
+    markSq(am.from, 'tr-alt'); markSq(am.to, 'tr-alt');
+    setStatus('alt', am.san + ' works too, but the course plays <b>' + fmtPly(atPly, expected) + '</b>. Not counted as a miss.');
     renderSessHead();
     later(1300, function(){
       game.undo();
       renderPosition();
       play.lock = false;
-      right();
+      right(false, 'tr-show');
     });
   } else {
     if (isLine && play.missed.indexOf(atPly) === -1) play.missed.push(atPly);

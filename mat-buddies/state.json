@@ -374,12 +374,18 @@
   "2026-12-28": {
    "max": {
     "mon": {
-     "x": true,
+     "x": false,
      "k": false,
      "a": false,
      "h": false
     },
     "tue": {
+     "x": true,
+     "k": false,
+     "a": false,
+     "h": false
+    },
+    "wed": {
      "x": true,
      "k": false,
      "a": false,

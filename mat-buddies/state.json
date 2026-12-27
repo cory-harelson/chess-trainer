@@ -374,13 +374,13 @@
   "2026-12-28": {
    "max": {
     "mon": {
-     "x": false,
+     "x": true,
      "k": false,
      "a": false,
      "h": false
     },
     "tue": {
-     "x": true,
+     "x": false,
      "k": false,
      "a": false,
      "h": false
@@ -390,6 +390,23 @@
      "k": false,
      "a": false,
      "h": false
+    }
+   },
+   "moose": {
+    "mon": {
+     "h": false,
+     "x": false
+    }
+   },
+   "jacob": {
+    "mon": {
+     "h": true,
+     "x": false,
+     "k": true
+    },
+    "tue": {
+     "k": true,
+     "x": false
     }
    }
   }

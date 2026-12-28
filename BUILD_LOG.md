@@ -36,10 +36,10 @@ Fetch it directly:
 
 ---
 
-## CURRENT STATE — 2026-12-27 (rev 37)
+## CURRENT STATE — 2026-12-28 (rev 38)
 
 - Live: https://cory-harelson.github.io/chess-trainer/
-- HEAD: `<this commit>` · `index.html` = 2,021,233 bytes (sha256 78115cd6…)
+- HEAD: `<this commit>` · `index.html` = 2,021,497 bytes (sha256 10131e23…)
 - Validation: 4,563 non-partial lines replayed strictly through the embedded chess.js —
   0 illegal moves, 0 non-canonical SANs; 4,595 chapterId refs, all resolving; 32 partials;
   0 duplicate variation ids across courses. Custom-course invariants unchanged from rev 16
@@ -126,6 +126,19 @@ Fetch it directly:
   line from the matches panel or All Sections (jumpStack snapshots, explorer tab only)
 
 ## CHANGE LOG (newest first)
+
+### 2026-12-28 (rev 38) — 5.Bg5: kick with ...h6 right after ...c6
+
+**Cory's ask:** why does 5.dxe5 kick the bishop early and 5.Bg5 late? No real reason, so "Yes, move it up", with ...c6 first.
+- Custom `5.Bg5` (chapter 4) and the Quickstarter `5.Bg5 — the full Lion storm`: 5.Bg5 c6 6.Bc4 Be7 7.a4 a5 8.O-O Qc7 9.Qe2 h6
+  10.Bh4 Nf8 → 5.Bg5 c6 6.Bc4 h6 7.Bh4 Be7 8.a4 a5 9.O-O Qc7 10.Qe2 Nf8. Same position after move 10, the rest untouched, ids kept.
+- **The rule for 5.dxe5, 5.Bg5, 5.Bd3, 5.Be2:** when the bishop lands on g5, ...c6 if not played yet, then ...h6 right away.
+- Both notes give it, and say to take back on f6 with the queen: 7.Bxf6 Qxf6 +0.1, Nxf6 about -1.5 (Stockfish 16, d22-23,
+  Black's side). 6...h6 itself 0.00, so the early kick costs nothing.
+- Private notes are keyed by ply: a note on moves 6-10 of these two lines can describe the old order.
+
+Checks: base = live raw rev 37 by SHA-256; only those 2 lines differ; all 4,563 lines replayed, 0 illegal, 0 non-canonical;
+Quickstarter line = its parent.
 
 ### 2026-12-27 (rev 37) — 5.Bg5: ...c6 first
 

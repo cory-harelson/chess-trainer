@@ -380,7 +380,7 @@
      "h": false
     },
     "tue": {
-     "x": false,
+     "x": true,
      "k": false,
      "a": false,
      "h": false
@@ -400,7 +400,7 @@
    },
    "jacob": {
     "mon": {
-     "h": true,
+     "h": false,
      "x": false,
      "k": true
     },

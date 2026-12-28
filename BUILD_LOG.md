@@ -36,10 +36,10 @@ Fetch it directly:
 
 ---
 
-## CURRENT STATE — 2026-12-25 (rev 36)
+## CURRENT STATE — 2026-12-27 (rev 37)
 
 - Live: https://cory-harelson.github.io/chess-trainer/
-- HEAD: `<this commit>` · `index.html` = 2,020,890 bytes (sha256 23a80198…)
+- HEAD: `<this commit>` · `index.html` = 2,021,233 bytes (sha256 78115cd6…)
 - Validation: 4,563 non-partial lines replayed strictly through the embedded chess.js —
   0 illegal moves, 0 non-canonical SANs; 4,595 chapterId refs, all resolving; 32 partials;
   0 duplicate variation ids across courses. Custom-course invariants unchanged from rev 16
@@ -126,6 +126,20 @@ Fetch it directly:
   line from the matches panel or All Sections (jumpStack snapshots, explorer tab only)
 
 ## CHANGE LOG (newest first)
+
+### 2026-12-27 (rev 37) — 5.Bg5: ...c6 first
+
+**Cory's ask:** yes to "switch 5.Bg5 to ...c6 first, in your quick study guide and its full-chapter copy": one order to remember.
+**This replaces the older entry below that left 5.Bg5 "NOT swapped … purposeful".**
+- Custom `5.Bg5` (chapter 4) and the Quickstarter `5.Bg5 — the full Lion storm`: 5.Bg5 Be7 6.Bc4 c6 → 5.Bg5 c6 6.Bc4 Be7. Same
+  position after move 6, the rest untouched, ids kept (so training history stays). Both notes got the cue. Canty's own
+  course is untouched.
+- If White answers ...c6 with 6.dxe5 dxe5 it is exactly the 5.dxe5 line (same position).
+- Stockfish 16, d23-25, Black's side: 5...c6 about -0.35, 5...Be7 about -0.3.
+- Private notes are keyed by ply: a note on moves 5-6 of these two lines can describe the old order.
+
+Checks: base = live raw rev 36 by SHA-256; only those 2 lines differ; all 4,563 lines replayed, 0 illegal, 0 non-canonical;
+Quickstarter line = its parent.
 
 ### 2026-12-25 (rev 36) — a miss flashes a clear red (one colour value)
 
@@ -895,7 +909,7 @@ tabulate-all-siblings + engine method (SF16 d20-24). 18 objects changed, ids unt
   attacking".
 - **c6 before Be7 unified** (FEN-identical swaps, engine-cleared ≤0.11 apart, zero
   punishes): 5.Nge2 #1-#5, 5.Bd3 (g5 first), 5.Be2 + the QS copies. Canty's Be7-first
-  there was arbitrary. NOT swapped: 5.Bg5 (Be7 answers the bishop on g5 — purposeful)
+  there was arbitrary. NOT swapped: 5.Bg5 (Be7 answers the bishop on g5 — purposeful) [swapped after all in rev 37]
   and the 2.d3 family (different structure).
 - **Notes added:** Nfg4-vs-Nh5 in the 8.Nh4 engine lines (Canty's Nh5 needs Re1 spent —
   with White's rook still on f1, f4! refutes Nh5 by a full point; hence Nfg4);

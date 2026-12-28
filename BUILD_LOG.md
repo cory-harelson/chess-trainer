@@ -36,10 +36,10 @@ Fetch it directly:
 
 ---
 
-## CURRENT STATE — 2026-12-28 (rev 38)
+## CURRENT STATE — 2026-12-28 (rev 39)
 
 - Live: https://cory-harelson.github.io/chess-trainer/
-- HEAD: `<this commit>` · `index.html` = 2,021,497 bytes (sha256 10131e23…)
+- HEAD: `<this commit>` · `index.html` = 2,022,225 bytes (sha256 b5294b4f…)
 - Validation: 4,563 non-partial lines replayed strictly through the embedded chess.js —
   0 illegal moves, 0 non-canonical SANs; 4,595 chapterId refs, all resolving; 32 partials;
   0 duplicate variation ids across courses. Custom-course invariants unchanged from rev 16
@@ -126,6 +126,20 @@ Fetch it directly:
   line from the matches panel or All Sections (jumpStack snapshots, explorer tab only)
 
 ## CHANGE LOG (newest first)
+
+### 2026-12-28 (rev 39) — 4.Be3 with 6.Qd2: ...b5 before ...Qc7
+
+**Cory's ask:** yes to ...b5 first, "provided they're at least roughly the same computer-wise and the other one's not worse and
+doesn't trigger some other taxes".
+- Custom `4.Be3 #1`, `— overview`, `#7`, `#8`, `#9` and the Quickstarter `4.Be3 — b5! counter`: 6.Qd2 Qc7 7.g4 h6 8.O-O-O (8.h4 in
+  #7) b5 → 6.Qd2 b5 7.g4 h6 8.O-O-O (8.h4) Qc7. Same position after move 8, the rest untouched, ids kept.
+- **The rule for 4.Be3:** ...c6, then straight to ...b5. #2 to #6 already did this. 6.Qd2 b5 7.Nge2 is now #4/#5.
+- Stockfish 16, d20-24, Black's side: 6...b5 -0.30, 6...Qc7 about -0.6. White's best tries after 6...b5: 7.d5 -0.28, 7.Nge2 -0.25,
+  7.g4 -0.19, 7.a4 b4 +0.11. After 7.g4 h6: 8.a3 -0.38, 8.O-O-O -0.37, 8.h4 -0.04. No trap found.
+- The two `#1` notes give the rule. Private notes are keyed by ply: a note on moves 6-8 can describe the old order.
+
+Checks: base = live raw rev 38 by SHA-256; only those 6 lines differ; all 4,563 lines replayed, 0 illegal, 0 non-canonical;
+Quickstarter line = its parent; no position in the 4.Be3 lines has two answers.
 
 ### 2026-12-28 (rev 38) — 5.Bg5: kick with ...h6 right after ...c6
 

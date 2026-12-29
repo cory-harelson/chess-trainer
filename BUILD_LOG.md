@@ -36,10 +36,10 @@ Fetch it directly:
 
 ---
 
-## CURRENT STATE — 2026-12-28 (rev 39)
+## CURRENT STATE — 2026-12-29 (rev 40)
 
 - Live: https://cory-harelson.github.io/chess-trainer/
-- HEAD: `<this commit>` · `index.html` = 2,022,225 bytes (sha256 b5294b4f…)
+- HEAD: `<this commit>` · `index.html` = 2,022,773 bytes (sha256 93a3c84f…)
 - Validation: 4,563 non-partial lines replayed strictly through the embedded chess.js —
   0 illegal moves, 0 non-canonical SANs; 4,595 chapterId refs, all resolving; 32 partials;
   0 duplicate variation ids across courses. Custom-course invariants unchanged from rev 16
@@ -126,6 +126,26 @@ Fetch it directly:
   line from the matches panel or All Sections (jumpStack snapshots, explorer tab only)
 
 ## CHANGE LOG (newest first)
+
+### 2026-12-29 (rev 40) — bishop on e3: take on d4 and jump to e5 before ...Rg8
+
+**Cory's ask:** "Yes, rook second." After ...g5, with White's pawn on d4 and bishop on c4: ...exd4, ...Ne5, then ...Rg8.
+- Same final position, reordered: `9.Be3 #1` and its Quickstarter copy (10.a5 Rg8 b4 exd4 Nxd4 Ne5 Bb3 h5 →
+  10.b4 exd4 Nxd4 Ne5 Bb3 Rg8 a5 h5; White's a5 and b4 trade places because b4 is blocked once the bishop is on b3),
+  `8.Qe2 #4` (Rg8 a5 exd4 Nxd4 Ne5 Bb3 h5 → exd4 Nxd4 Ne5 Bb3 Rg8 a5 h5).
+- `9.Be3 #2` and `8.Qe2 #5` now stop at ...exd4 Bxd4 Ne5. The old filler moves (b4, a5) can't follow ...Ne5: they leave the
+  c4 bishop hanging to ...Nxc4, so the rook move has no natural place in the line. The notes say ...Rg8 comes next.
+- `8.Be3` ends with ...exd4 where Williams has ...Rg8. It is the same position as 8.Qe2 #4/#5.
+- `8.Qe2 #3` (...Rg8, then d5) can't be reordered. It is kept but out of drilling: `info: true` plus `flag: "skip"`. **The flag alone
+  is only a strike-through; `info` is what the trainer's pool filters leave out.** To bring it back, set `info` to false.
+- Read me BE3 RULE rewritten as three checks: (1) h3 pawn, Nf3, Bc4, no d5 pawn: ...g4. (2) d4 pawn and Bc4: ...exd4, ...Ne5,
+  ...Rg8. (3) otherwise ...Nf8. Known exception: 6.dxe5 #3 (...Rg8 first), moves left alone.
+- Stockfish 16, d22-23, Black's side: 9.Be3 ...exd4 -1.10, ...Rg8 -1.46; 8.Qe2 ...exd4 -1.06, ...Rg8 -1.28;
+  10.b4 ...exd4 -1.00, ...Rg8 -1.57, and White's a5 is the top choice after ...Rg8.
+- Names of the three 9.Be3 lines changed with the moves; ids kept. Private notes are keyed by ply and can describe the old order.
+
+Checks: base = live raw rev 39 by SHA-256; only those 9 entries differ; all 4,563 lines replayed, 0 illegal, 0 non-canonical;
+Quickstarter line = its parent.
 
 ### 2026-12-28 (rev 39) — 4.Be3 with 6.Qd2: ...b5 before ...Qc7
 
